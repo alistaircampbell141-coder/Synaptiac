@@ -129,8 +129,8 @@ h1,h2{margin:0;letter-spacing:-.04em;line-height:1.02;font-weight:700}
    Set `url` for BioOlympian and Anatomle to where each site is hosted.
    For the other pages, edit the `body` text. */
 var PAGES = [
-  { name:"BioOlympian", icon:"🏅", c:["#5ee7ff","#5b6cff"], featured:true, blurb:"Anatomy and physiology study site for Science Olympiad: 3D atlas, processes and guides.", url:"" },
-  { name:"Anatomle", icon:"🫀", c:["#ff5ecb","#ff8a5c"], featured:true, blurb:"The Wordle-style organ guessing game on a 3D body.", url:"" },
+  { name:"BioOlympian", icon:"🏅", c:["#5ee7ff","#5b6cff"], featured:true, blurb:"Anatomy and physiology study site for Science Olympiad: 3D atlas, processes and guides.", url:"https://alistaircampbell141-coder.github.io/bioolympian.github.io/#explore" },
+  { name:"Anatomle", icon:"🫀", c:["#ff5ecb","#ff8a5c"], featured:true, blurb:"The Wordle-style organ guessing game on a 3D body.", url:"https://alistaircampbell141-coder.github.io/anatomle.github.io/" },
   { name:"About Us", icon:"🔬", c:["#5effa8","#5ee7ff"], blurb:"Who we are and why Synaptera exists.", body:"Tell visitors about Synaptera’s mission, story and team here." },
   { name:"Programs", icon:"📚", c:["#8b7bff","#5b6cff"], blurb:"Courses, clubs and training tracks.", body:"List your programs and how students can join." },
   { name:"Resources", icon:"🧪", c:["#5ee7ff","#5effa8"], blurb:"Study guides, links and downloads.", body:"Add study guides, reading lists and helpful links here." },
@@ -355,7 +355,7 @@ function openPage(pg){
   $("#otitle").textContent=pg.icon+"  "+pg.name;obody.innerHTML="";oext.style.display="none";
   var chip='<div class="chip" style="background:linear-gradient(135deg,'+pg.c[0]+','+pg.c[1]+')">'+pg.icon+'</div>';
   if(pg.url){var fr=document.createElement("iframe");fr.src=pg.url;fr.title=pg.name;obody.appendChild(fr);oext.href=pg.url;oext.style.display=""}
-  else if(pg.featured){obody.innerHTML='<div class="page">'+chip+'<h1>'+pg.name+'</h1><p>'+pg.blurb+'</p><div class="note">This page is ready for the '+pg.name+' website. In the HTML file, find <code>PAGES</code> near the bottom and set <code>url</code> for “'+pg.name+'” to where the site is hosted. It will then load right here.</div></div>'}
+  else if(pg.featured){obody.innerHTML='<div class="page">'+chip+'<h1>'+pg.name+'</h1><p>'+pg.blurb+'</p><div class="note">This page is ready for the '+pg.name+' website. In the HTML file, find <code>PAGES</code> near the bottom and set <code>https://alistaircampbell141-coder.github.io/bioolympian.github.io/#explore</code> for “'+pg.name+'” to where the site is hosted. It will then load right here.</div></div>'}
   else{obody.innerHTML='<div class="page">'+chip+'<h1>'+pg.name+'</h1><p>'+pg.body+'</p></div>'}
   ov.classList.add("open");ov.setAttribute("aria-hidden","false");
 }
