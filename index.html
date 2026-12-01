@@ -1,1 +1,908 @@
+<!DOCTYPE html>
+<html lang="en" class="film">
+<head>
+<meta charset="utf-8">
+<title>Synaptera</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Synaptera is the bridge between ideas and implementation for biology learning.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+:root{
+  --bg:#f7f4ee;--card:#fdfbf7;--raised:#efe9df;--text:#1f1b16;--text2:#5e554a;--muted:#7b7266;--line:rgba(31,27,22,.1);--accent:#1d4f91;--on-accent:#fff;--shadow:0 8px 24px rgba(31,27,22,.06);--nav:rgba(247,244,238,.86);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;--serif:"Newsreader","Iowan Old Style",Georgia,"Times New Roman",serif;--mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#161513;--card:#1c1a18;--raised:#262421;--text:#efe9de;--text2:#aaa398;--muted:#8a847a;--line:rgba(239,233,222,.1);--accent:#8db3ee;--on-accent:#0f1a2b;--shadow:none;--nav:rgba(22,21,19,.86);color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#161513;--card:#1c1a18;--raised:#262421;--text:#efe9de;--text2:#aaa398;--muted:#8a847a;--line:rgba(239,233,222,.1);--accent:#8db3ee;--on-accent:#0f1a2b;--shadow:none;--nav:rgba(22,21,19,.86);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+html.film,html.film body{overflow:hidden}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--nav);z-index:50}
+a,button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.skip{position:fixed;left:16px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:200;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;transform:translateY(-200%);transition:transform 160ms var(--ease)}
+.skip:focus{transform:none}
+#nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 max(20px,4vw);background:var(--nav);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);z-index:50;border-bottom:1px solid var(--line);transition:opacity 500ms var(--ease)}
+html.film #nav{opacity:0;pointer-events:none}
+#nav .logo{font-weight:500;font-size:17px;display:flex;align-items:center;gap:8px;color:var(--text);text-decoration:none;line-height:1}
+#nav .links{display:flex;gap:24px;align-items:center;font-size:14px}
+#nav a,#nav button{color:var(--text2);text-decoration:none;background:none;border:0;font-size:14px;cursor:pointer;padding:4px 0;transition:color 150ms var(--ease)}
+#nav .links a:hover,#nav button:hover{color:var(--text)}
+#bar{position:absolute;left:0;bottom:-1px;height:1px;width:0;background:var(--accent)}
+section{position:relative}
+.sticky{position:sticky;top:0;height:100vh;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
+#filmBg{position:absolute;inset:0;background:#0b0d14;z-index:0;opacity:0;pointer-events:none}
+html.film #filmBg{opacity:1}
+#filmBg{background:radial-gradient(120% 90% at 50% 45%,#121826 0%,#0b0d14 55%,#06070b 100%)}
+#filmUI::before,#filmUI::after{content:"";position:absolute;left:0;right:0;height:7vh;background:#05060a;transform:scaleY(0);transition:transform 700ms var(--ease)}
+#filmUI::before{top:0;transform-origin:top}#filmUI::after{bottom:0;transform-origin:bottom}
+html.film #filmUI::before,html.film #filmUI::after{transform:scaleY(1)}
+#filmUI .vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+#cap h4 .w{display:inline-block;opacity:0;filter:blur(8px);transform:translateY(.35em);animation:capw 700ms var(--ease) forwards;animation-delay:calc(var(--i) * 70ms)}
+#cap p .w{display:inline-block;opacity:0;transform:translateY(6px);animation:capw 600ms var(--ease) forwards;animation-delay:calc(180ms + var(--i) * 18ms)}
+@keyframes capw{to{opacity:1;filter:blur(0);transform:none}}
+.beat,.cue,.ctitle,.cinfo,#stage{z-index:2}
+.beat{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:56px 0 0 max(24px,7vw);width:min(680px,94vw);will-change:transform;opacity:1;transition:opacity 500ms var(--ease)}
+html.film .beat{opacity:0;pointer-events:none}
+.beat>*{will-change:transform,opacity}
+.label{font-family:var(--mono);font-size:12px;line-height:16px;color:var(--muted);margin:0 0 16px;letter-spacing:.01em}
+h1,h2,h3{margin:0;font-family:var(--serif);font-weight:400;line-height:1.06}
+.beat h1{font-size:clamp(44px,8.4vw,72px);letter-spacing:-.03em;line-height:1.02}
+.beat h2{font-size:clamp(36px,5vw,56px);letter-spacing:-.025em}
+.lead{margin:20px 0 0;font-size:clamp(17px,1.9vw,20px);line-height:1.5;color:var(--text);max-width:34em}
+.body{margin:12px 0 0;font-size:15px;line-height:1.65;color:var(--text2);max-width:36em}
+.actions{display:flex;gap:20px;align-items:center;margin-top:28px;flex-wrap:wrap}
+.btn{position:relative;overflow:hidden;isolation:isolate;display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 20px;background:var(--accent);color:var(--on-accent);border:0;border-radius:10px;font-size:15px;font-weight:500;cursor:pointer;box-shadow:0 1px 2px rgba(15,30,60,.18),0 6px 16px -8px var(--accent);transform:translate3d(var(--tx,0),var(--ty,0),0);transition:transform 260ms var(--ease),box-shadow 200ms var(--ease),background-color 200ms var(--ease)}
+.btn::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 55%);opacity:.7;transition:opacity 200ms var(--ease)}
+.btn:hover{box-shadow:0 2px 4px rgba(15,30,60,.2),0 14px 28px -10px var(--accent)}.btn:hover::before{opacity:1}
+.btn:active{transform:translate3d(var(--tx,0),var(--ty,0),0) scale(.965);transition-duration:90ms;box-shadow:0 1px 2px rgba(15,30,60,.2)}
+.btn .arw{display:inline-block;transition:transform 260ms var(--ease)}.btn:hover .arw{transform:translateX(4px)}
+.rip{position:absolute;left:var(--rx);top:var(--ry);width:var(--rs);height:var(--rs);margin:calc(var(--rs) / -2) 0 0 calc(var(--rs) / -2);border-radius:50%;background:currentColor;opacity:.28;pointer-events:none;transform:scale(0);animation:rip 600ms var(--ease) forwards}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.link{background:none;border:0;color:var(--text2);font-size:15px;cursor:pointer;padding:8px 0;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;transition:color 150ms var(--ease)}
+.link:hover{color:var(--text)}
+#nav .links a,#nav .links button{position:relative}
+#nav .links a::after,#nav .links button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform 300ms var(--ease)}
+#nav .links a:hover::after,#nav .links button:hover::after{transform:scaleX(1);transform-origin:left}
+#nav .logo svg circle{transition:transform 400ms var(--ease)}#nav .logo svg circle:first-child{transform-origin:6px 12px}#nav .logo svg circle:last-child{transform-origin:18px 12px}
+#nav .logo:hover svg circle:first-child{transform:translateX(1.5px)}#nav .logo:hover svg circle:last-child{transform:translateX(-1.5px)}
+#nav .logo svg .syn{stroke:currentColor;stroke-width:1.5;stroke-dasharray:6;stroke-dashoffset:6;transition:stroke-dashoffset 400ms var(--ease)}#nav .logo:hover svg .syn{stroke-dashoffset:0}
+#theme{display:inline-flex;align-items:center;gap:6px}#theme svg{transition:transform 500ms var(--ease)}#theme:hover svg{transform:rotate(40deg)}
+::selection{background:color-mix(in srgb,var(--accent) 28%,transparent);color:var(--text)}
+html{scrollbar-color:color-mix(in srgb,var(--text) 22%,transparent) transparent;accent-color:var(--accent)}
+html.grabbing,html.grabbing *{cursor:grabbing!important}
+#gl{cursor:grab}html.film #gl{cursor:default}
+.bridge{display:flex;align-items:center;margin-top:28px;max-width:520px;gap:12px}
+.bridge .node{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:14px;white-space:nowrap}
+.bridge .node.mid{border-color:var(--accent);color:var(--accent);font-weight:500}
+.bridge .gap{flex:1;min-width:20px;height:1px;background:var(--line);position:relative}
+.bridge .gap::before,.bridge .gap::after{content:"";position:absolute;top:-2px;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+.bridge .gap::before{left:0}.bridge .gap::after{right:0}
+.bridge .gap i{position:absolute;top:-3px;left:0;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent);animation:hop 2.4s var(--ease) infinite}
+.bridge .gap+.node+.gap i{animation-delay:1.2s}
+@keyframes hop{0%{transform:translateX(0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateX(calc(var(--gw,60px) - 7px));opacity:0}}
+.bridge .node.mid{animation:fire 2.4s var(--ease) infinite 1s}
+@keyframes fire{0%,60%,100%{box-shadow:0 0 0 0 transparent}70%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 16%,transparent)}}
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px}
+.pillars div{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:16px;transition:border-color 200ms var(--ease),box-shadow 200ms var(--ease)}
+.pillars div:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));box-shadow:0 10px 24px -16px var(--accent)}
+.pillars b{display:block;font-weight:500;font-size:15px;margin-bottom:4px}
+.pillars span{font-size:13px;line-height:20px;color:var(--text2)}
+.meta{font-family:var(--mono);font-size:12px;line-height:16px;color:var(--muted);margin:24px 0 0}
+.cue{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-family:var(--mono);font-size:12px;pointer-events:none}
+.cue i{display:block;width:1px;height:28px;background:linear-gradient(var(--muted),var(--muted)) no-repeat;background-size:1px 0;animation:cue 2s var(--ease) infinite}
+@keyframes cue{0%{background-size:1px 0;background-position:0 0}50%{background-size:1px 100%;background-position:0 0}100%{background-size:1px 0;background-position:0 100%}}
+.ctitle{position:absolute;top:88px;left:0;right:0;text-align:center;padding:0 24px;pointer-events:none}
+.ctitle h2{font-size:clamp(32px,4.6vw,48px);letter-spacing:-.025em}
+.ctitle p{margin:8px 0 0;color:var(--text2);font-size:15px}
+#stage{position:absolute;inset:0;perspective:1700px;perspective-origin:50% 42%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 17%,#000 83%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 17%,#000 83%,transparent 100%)}
+#ring{position:absolute;left:50%;top:55%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+.panel{position:absolute;left:0;top:0;width:var(--w);height:var(--h);margin:calc(var(--h) / -2) 0 0 calc(var(--w) / -2);border-radius:16px;border:1px solid var(--line);background:var(--card);padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;overflow:hidden;cursor:pointer;box-shadow:var(--shadow);transition:border-color 300ms var(--ease)}
+.panel.act{border-color:var(--accent);box-shadow:var(--shadow),0 24px 60px -30px color-mix(in srgb,var(--accent) 60%,transparent)}
+.panel::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),color-mix(in srgb,var(--accent) 12%,transparent),transparent 60%);opacity:0;transition:opacity 300ms var(--ease)}
+.panel.act:hover::after{opacity:1}
+.panel .ico{transition:background-color 300ms var(--ease),color 300ms var(--ease),transform 400ms var(--ease)}
+.panel.act .ico{background:color-mix(in srgb,var(--accent) 14%,var(--raised));color:var(--accent)}
+.panel.act:hover .ico{transform:translateY(-2px) rotate(-4deg)}
+.panel .open{display:inline-flex;gap:6px;align-items:center;opacity:.55;transition:opacity 300ms var(--ease)}.panel.act .open{opacity:1}
+.panel .open b{font-weight:500;display:inline-block;transition:transform 300ms var(--ease)}.panel.act:hover .open b{transform:translateX(5px)}
+.panel .pts li{transition:transform 300ms var(--ease)}.panel.act:hover .pts li{transform:translateX(3px)}
+.panel.act:hover .pts li:nth-child(2){transition-delay:40ms}.panel.act:hover .pts li:nth-child(3){transition-delay:80ms}
+.ph{display:flex;align-items:center;gap:16px}
+.ico{flex:none;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:var(--raised);color:var(--text2)}
+.ico svg{display:block}
+.panel .tag{font-family:var(--mono);font-size:12px;line-height:16px;color:var(--muted);margin:0 0 4px}
+.panel h3{font-family:var(--sans);font-weight:500;font-size:clamp(20px,2.4vw,24px);letter-spacing:-.01em;line-height:1.2}
+.desc{margin:0;font-size:15px;line-height:22px;color:var(--text2)}
+.pts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pts li{font-size:14px;display:flex;gap:12px;align-items:center;color:var(--text)}
+.pts li::before{content:"";flex:none;width:4px;height:4px;border-radius:50%;background:var(--muted)}
+.panel .open{align-self:flex-start;font-size:14px;font-weight:500;color:var(--accent)}
+.cinfo{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 16px}
+#label{font-weight:500;font-size:15px}
+.ctrl{display:flex;align-items:center;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.ctrl button.ar{width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:var(--text2);font-size:18px;cursor:pointer;transition:background 150ms var(--ease),color 150ms var(--ease)}
+.ctrl button.ar:hover{background:var(--raised);color:var(--text)}
+.ctrl button.ar{position:relative;overflow:hidden;display:grid;place-items:center;transition:background 150ms var(--ease),color 150ms var(--ease),transform 200ms var(--ease)}
+.ctrl button.ar:active{transform:scale(.9);transition-duration:80ms}
+.ctrl button.ar.nudge-l{animation:nl 320ms var(--ease)}.ctrl button.ar.nudge-r{animation:nr 320ms var(--ease)}
+@keyframes nl{40%{transform:translateX(-3px)}}@keyframes nr{40%{transform:translateX(3px)}}
+#dots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#dots{align-items:center}
+#dots button{position:relative;width:8px;height:8px;border-radius:4px;border:0;padding:0;background:var(--muted);opacity:.4;cursor:pointer;transition:opacity 300ms var(--ease),width 400ms var(--ease),background-color 300ms var(--ease)}
+#dots button::before{content:"";position:absolute;inset:-10px -4px}
+#dots button:hover{opacity:.8}
+#dots button.on{opacity:1;background:var(--accent);width:22px}
+#label{transition:opacity 200ms var(--ease),transform 300ms var(--ease)}#label.swap{opacity:0;transform:translateY(4px)}
+#filmUI{position:fixed;inset:0;z-index:150;pointer-events:none;color:#eef0f5;opacity:0;visibility:hidden;transition:opacity 500ms var(--ease),visibility 0s 500ms}
+html.film #filmUI{opacity:1;visibility:visible;transition-delay:0s}
+#filmUI .skipbtn{position:absolute;right:max(20px,3vw);top:calc(env(safe-area-inset-top,0px) + 20px);pointer-events:auto;background:rgba(238,240,245,.08);border:1px solid rgba(238,240,245,.2);color:#eef0f5;height:36px;padding:0 16px;border-radius:8px;font-size:14px;cursor:pointer;transition:background 150ms var(--ease)}
+#filmUI .skipbtn:hover{background:rgba(238,240,245,.16)}
+#filmUI .skipbtn{z-index:2;display:inline-flex;align-items:center;gap:8px;position:absolute;overflow:hidden;transition:background 150ms var(--ease),transform 150ms var(--ease)}
+#filmUI .skipbtn:active{transform:scale(.96)}
+#filmUI .skipbtn kbd{font-family:var(--mono);font-size:11px;opacity:.6;border:1px solid rgba(238,240,245,.25);border-radius:4px;padding:0 4px;line-height:16px}
+#cap{z-index:2;position:absolute;left:max(24px,6vw);right:max(24px,6vw);bottom:calc(env(safe-area-inset-bottom,0px) + 48px);max-width:520px;transition:opacity 300ms var(--ease)}
+#cap .n{font-family:var(--mono);font-size:12px;color:#8e96a8;margin:0 0 8px}
+#cap h4{margin:0;font-family:var(--serif);font-weight:400;font-size:clamp(28px,4vw,40px);letter-spacing:-.02em;line-height:1.1}
+#cap p{margin:8px 0 0;font-size:15px;line-height:22px;color:#a3a9b8}
+#prog{position:absolute;left:0;bottom:0;z-index:3;height:2px;width:100%;background:linear-gradient(90deg,#ffd27a,#eef0f5);opacity:.8;transform:scaleX(0);transform-origin:left}
+#flash{position:fixed;inset:0;z-index:140;background:#f2efe9;opacity:0;pointer-events:none}
+#overlay{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);opacity:0;visibility:hidden;clip-path:circle(0% at var(--ox,50%) var(--oy,50%));transition:clip-path 280ms cubic-bezier(.4,0,1,1),opacity 200ms var(--ease) 80ms,visibility 0s 300ms;overscroll-behavior:contain}
+#overlay.open{opacity:1;visibility:visible;clip-path:circle(150% at var(--ox,50%) var(--oy,50%));transition:clip-path 600ms cubic-bezier(.16,1,.3,1),opacity 120ms var(--ease),visibility 0s 0s}
+#overlay .page>*{opacity:0;transform:translateY(14px);transition:opacity 500ms var(--ease),transform 600ms var(--ease)}
+#overlay.open .page>*{opacity:1;transform:none}
+#overlay.open .page>*:nth-child(2){transition-delay:60ms}#overlay.open .page>*:nth-child(3){transition-delay:120ms}#overlay.open .page>*:nth-child(n+4){transition-delay:180ms}
+.obody iframe{opacity:0;transition:opacity 400ms var(--ease)}.obody iframe.ld{opacity:1}
+.obody .spin{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.obody{position:relative}
+.obar{display:flex;align-items:center;gap:12px;padding:12px max(20px,4vw);border-bottom:1px solid var(--line)}
+.obar h4{margin:0;flex:1;font-weight:500;font-size:15px}
+.obar button,.obar a{background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:8px;height:36px;display:inline-flex;align-items:center;padding:0 14px;font-size:14px;cursor:pointer;text-decoration:none;transition:opacity 150ms var(--ease)}
+.obar button:hover,.obar a:hover{opacity:.85}
+.obar button,.obar a{position:relative;overflow:hidden;transition:opacity 150ms var(--ease),transform 150ms var(--ease)}.obar button:active,.obar a:active{transform:scale(.96)}
+.obody{flex:1;overflow:auto;overscroll-behavior:contain}
+.obody iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+.page{max-width:760px;margin:0 auto;padding:72px 24px}
+.page .ico{width:56px;height:56px;border-radius:14px}
+.page h1{font-size:clamp(40px,6vw,56px);letter-spacing:-.025em;margin:24px 0 12px}
+.page p{color:var(--text2);line-height:1.65;font-size:17px}
+.page ul{padding-left:20px;color:var(--text);line-height:2;font-size:16px}
+.note{margin-top:28px;padding:16px 20px;border:1px dashed var(--line);border-radius:12px;color:var(--text2);line-height:1.6;font-size:14px}
+.note code{background:var(--raised);padding:2px 6px;border-radius:4px;color:var(--text);font-family:var(--mono);font-size:13px}
+@media (max-width:760px),(max-aspect-ratio:4/5){
+  .beat{justify-content:flex-end;padding:0 24px calc(env(safe-area-inset-bottom,0px) + 64px) 24px}
+  #nav .links a{display:none}.ctitle{top:80px}
+  .lead{font-size:16px;margin-top:12px}.body{font-size:14px;line-height:1.55;margin-top:8px}.label{margin-bottom:12px}
+  .actions{margin-top:16px;gap:16px}.bridge{margin-top:16px;gap:8px}.bridge .node{padding:6px 8px;font-size:13px}
+  .pillars{gap:8px;margin-top:16px}.pillars div{padding:12px}.pillars span{display:none}.meta{margin-top:16px}
+  .panel{padding:20px}.pts{display:none}
+}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:150ms!important;transition-delay:0s!important;animation-duration:1ms!important;animation-iteration-count:1!important;animation-delay:0s!important}
+  .btn,.btn:active{transform:none}.rip,.bridge .gap i{display:none}
+  #overlay,#overlay.open{clip-path:none}
+}
+</style>
+<script>setTimeout(function(){if(!window.__synOK)document.documentElement.classList.remove('film')},8000)</script>
+</head>
+<body>
+<a class="skip" href="#carousel" id="skiplink">Skip to pages</a>
+<div id="nav">
+  <a class="logo" href="#" id="logo"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path class="syn" d="M9 12h6" fill="none"/><circle cx="6" cy="12" r="3.5" fill="currentColor"/><circle cx="18" cy="12" r="3.5" fill="currentColor"/></svg>Synaptera</a>
+  <div class="links"><a href="#" data-go="intro">About</a><a href="#" data-go="carousel">Our work</a><button id="replay" type="button">Replay intro</button><button id="theme" type="button" aria-label="Switch color theme">Theme</button></div>
+  <div id="bar"></div>
+</div>
 
+<div id="filmUI" aria-live="polite">
+  <div class="vig"></div>
+  <button class="skipbtn" id="skip" type="button">Skip intro <kbd>Esc</kbd></button>
+  <div id="cap"><p class="n" id="capN"></p><h4 id="capT">Loading 3D anatomy</h4><p id="capD"></p></div>
+  <div id="prog"></div>
+</div>
+<div id="flash"></div>
+
+<section id="intro">
+  <div class="sticky">
+    <div id="filmBg"></div>
+    <canvas id="gl" role="img" aria-label="Interactive 3D scene showing a human brain, a synapse, a cell, DNA and a protein"></canvas>
+    <div class="beat"><p class="label">Biology learning, connected</p><h1>Synaptera</h1><p class="lead">The bridge between ideas and implementation for biology learning</p><p class="body">Good teaching ideas rarely reach the classroom intact. Synaptera designs, builds and tests interactive anatomy, physiology and research tools so a promising idea becomes something students can actually use.</p><div class="actions"><button class="btn" id="cta" type="button">Explore our work<svg class="arw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button></div></div>
+    <div class="beat"><p class="label">The name</p><h2>Named for the synapse</h2><p class="lead">A synapse is the gap, roughly 20 to 40 nanometers wide, where one neuron passes a signal to the next.</p><p class="body">Without synapses, neurons would be isolated cells; with them, they form a network. Education has the same gap. Researchers, teachers and students each hold part of the picture, and the signal is often lost in between. We build the connection.</p><div class="bridge"><span class="node">Ideas</span><span class="gap"><i></i></span><span class="node mid">Synaptera</span><span class="gap"><i></i></span><span class="node">Implementation</span></div></div>
+    <div class="beat"><p class="label">Structure and function</p><h2>Start inside the cell</h2><p class="lead">Every organ system is built from cells, and every cell is a crowded, organized machine.</p><p class="body">Our 3D atlases let learners rotate a cell, peel back the membrane and follow how the nucleus, mitochondria, endoplasmic reticulum and Golgi apparatus work together, with explanations tied to what students are asked to know.</p></div>
+    <div class="beat"><p class="label">Information</p><h2>From code to organism</h2><p class="lead">DNA stores instructions as a sequence of four bases that pair in a precise, repeating geometry.</p><p class="body">We connect that molecular code to genes, proteins, tissues and whole body systems, so learners see how a sequence of letters becomes a living structure instead of memorizing each step in isolation.</p></div>
+    <div class="beat"><p class="label">How we work</p><h2>Visualize, practice, compete</h2><p class="lead">Proteins fold into shapes that determine their function. Understanding follows the same path: see the structure, then test it.</p><div class="pillars"><div><b>Visualize</b><span>Interactive 3D anatomy and molecular models</span></div><div><b>Practice</b><span>Study guides, guided processes and daily puzzle games</span></div><div><b>Compete</b><span>Preparation built around Science Olympiad events</span></div></div></div>
+    <div class="beat"><p class="label">Our work</p><h2>One home for biology learning</h2><p class="lead">Synaptera brings our projects together for students, teachers and researchers.</p><p class="meta">Science Olympiad · 3D anatomy · Study games · Research</p><div class="actions"><button class="btn" id="cta2" type="button">Explore our work<svg class="arw" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button></div></div>
+    <div class="cue" id="cue">Scroll<i></i></div>
+  </div>
+</section>
+
+<section id="carousel">
+  <div class="sticky">
+    <div class="ctitle"><h2>Our work</h2><p>Scroll to turn the cylinder, then select a page to open it</p></div>
+    <div id="stage"><div id="ring"></div></div>
+    <div class="cinfo"><div id="label"></div>
+      <div class="ctrl"><button class="ar" id="prev" type="button" aria-label="Previous page">‹</button><div id="dots"></div><button class="ar" id="next" type="button" aria-label="Next page">›</button></div>
+    </div>
+  </div>
+</section>
+
+<div id="overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="otitle">
+  <div class="obar"><h4 id="otitle"></h4><a id="oext" target="_blank" rel="noopener" style="display:none">Open in new tab</a><button id="oclose" type="button">Close</button></div>
+  <div class="obody" id="obody"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+/* Anatomy credit: BodyParts3D (c) DBCLS, CC BY 4.0, modified by open-anatomy-3d (https://github.com/MervinR07/open-anatomy-3d), CC BY 4.0. Subset and baked transforms by Synaptera. Not for diagnosis. */
+/* ============ EDIT HERE ============
+   Set `url` for BioOlympian and Anatomle to where each site is hosted.
+   For the other pages, edit `blurb`, `pts` and `body`. */
+var PAGES = [
+  { name:"BioOlympian", icon:"award", featured:true, blurb:"An anatomy and physiology study site built for Science Olympiad, with a 3D atlas, step-by-step processes and focused study guides.", pts:["Interactive 3D organ atlas","Physiology processes explained step by step","Study guides organized by topic"], url:"https://alistaircampbell141-coder.github.io/bioolympian/" },
+  { name:"Anatomle", icon:"heart", featured:true, blurb:"A daily anatomy guessing game where players hunt for a hidden organ on a rotating 3D body, guided by distance feedback.", pts:["Heat-map style feedback","Daily and practice modes","Real 3D organ models"], url:"https://alistaircampbell141-coder.github.io/anatomle/" },
+  { name:"About us", icon:"info", blurb:"Our mission, our story and the people building the bridge between biology ideas and the classroom.", pts:["Mission and vision","Our story","The team"], body:"Tell visitors about Synaptera’s mission, story and team here." },
+  { name:"Programs", icon:"book", blurb:"Courses, clubs and training tracks that help students of every level go deeper into biology.", pts:["Courses and workshops","Club and team training","Competition preparation"], body:"List your programs and how students can join." },
+  { name:"Resources", icon:"library", blurb:"A growing library of study guides, reading lists and links curated for biology learners.", pts:["Study guides","Reading lists","Downloads"], body:"Add study guides, reading lists and helpful links here." },
+  { name:"Community", icon:"users", blurb:"Student teams, mentors and partner schools learning from one another.", pts:["Student stories","Mentors","Partner schools"], body:"Highlight your community, partner schools and success stories." },
+  { name:"Events", icon:"calendar", blurb:"Competitions, workshops and meetups that bring the community together throughout the year.", pts:["Upcoming dates","Workshops","Competitions"], body:"Post your upcoming events and dates here." },
+  { name:"Contact", icon:"mail", blurb:"Questions, partnerships or feedback: reach the Synaptera team.", pts:["Email","Social links","Partnerships"], body:"Add an email address, social links or a contact form here." }
+];
+/* =================================== */
+var ICONS={
+ award:'<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/>',
+ heart:'<path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/><path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+ info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+ book:'<path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/>',
+ library:'<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
+ users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>',
+ calendar:'<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>',
+ mail:'<path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/>'
+};
+function icon(n,s){s=s||20;return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>'}
+
+(function(){
+window.__synOK=true;
+var $=function(s){return document.querySelector(s)};
+var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+var mobileQ=matchMedia("(max-width:760px), (max-aspect-ratio:4/5)");
+var html=document.documentElement;
+function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
+function smooth(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+function isDark(){var a=html.getAttribute("data-theme");return a?a==="dark":matchMedia("(prefers-color-scheme: dark)").matches}
+var N=PAGES.length,NB=6,HW=.5/NB;
+var intro=$("#intro"),car=$("#carousel"),beats=[].slice.call(document.querySelectorAll(".beat")),cue=$("#cue");
+var vh=innerHeight,per=vh*.7,introTop=0,introH=0,carTop=0,carH=0;
+function layout(){
+  vh=innerHeight;per=vh*.7;
+  document.querySelectorAll(".sticky").forEach(function(s){s.style.height=vh+"px"});
+  intro.style.height=(vh*(1+NB*1.3))+"px";
+  car.style.height=(vh+3*N*per)+"px";
+  var sy=scrollY;
+  introTop=intro.getBoundingClientRect().top+sy;introH=intro.offsetHeight;
+  carTop=car.getBoundingClientRect().top+sy;carH=car.offsetHeight;
+}
+
+/* ================= 3D ================= */
+var renderer,scene,camera,camLight,dust=null,models=[],mx=0,my=0,off={x:1.7,y:0,s:1,k:1};
+/* drag to turn the hero model (mouse and pen only, so touch still scrolls) */
+var drag={on:false,x:0,y:0,rx:0,ry:0,vx:0,vy:0};
+var S0=18;
+function V(x,y,z){return new THREE.Vector3(x,y,z)}
+function rnd(s){var x=Math.sin(s*127.1)*43758.5453;return x-Math.floor(x)}
+function noiseTex(seed){
+  var c=document.createElement("canvas");c.width=c.height=128;var x=c.getContext("2d"),d=x.createImageData(128,128);
+  for(var j=0;j<128;j++)for(var i=0;i<128;i++){
+    var v=.5+.22*Math.sin(i*.2945+seed)*Math.sin(j*.2454+seed*1.7)+.16*Math.sin((i+j)*.1473+seed*2.3)+.12*(rnd(i*131+j*7+seed)-.5);
+    var k=(j*128+i)*4,g=clamp(v*255,0,255);d.data[k]=d.data[k+1]=d.data[k+2]=g;d.data[k+3]=255;
+  }
+  x.putImageData(d,0,0);var t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return t;
+}
+function displace(geo,amp,freq,seed){
+  var pa=geo.attributes.position,v=new THREE.Vector3();
+  for(var i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i);
+    var n=Math.sin(v.x*freq+seed)*Math.sin(v.y*freq*1.3+seed*2)*Math.sin(v.z*freq*.9+seed*3);
+    v.multiplyScalar(1+amp*n);pa.setXYZ(i,v.x,v.y,v.z)}
+  geo.computeVertexNormals();return geo;
+}
+function phys(c,o){return new THREE.MeshPhysicalMaterial(Object.assign({color:c,roughness:.4,metalness:0,clearcoat:.8,clearcoatRoughness:.25},o||{}))}
+function glow(c,op){return new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false})}
+/* soft radial glow, drawn once and shared by every sprite (cheap stand-in for bloom) */
+var _glowTex=null;
+function glowTex(){
+  if(_glowTex)return _glowTex;
+  var c=document.createElement("canvas");c.width=c.height=64;var x=c.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.18,"rgba(255,255,255,.55)");g.addColorStop(.45,"rgba(255,255,255,.14)");g.addColorStop(1,"rgba(255,255,255,0)");
+  x.fillStyle=g;x.fillRect(0,0,64,64);_glowTex=new THREE.CanvasTexture(c);return _glowTex;
+}
+function glowSprite(c,op,s){var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:c,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending}));sp.scale.set(s,s,1);return sp}
+/* Adds a fresnel rim (light catching the silhouette) and, optionally, fine fibre striations
+   computed from object-space position, so UV-less anatomy meshes still read as tissue. */
+function rimify(m,o){
+  o=Object.assign({rim:0xffffff,pow:2.6,str:.5,fib:0,fibAmp:0,pores:0},o||{});
+  m.userData.rim={value:new THREE.Color(o.rim)};m.userData.rimStr={value:o.str};
+  m.onBeforeCompile=function(sh){
+    sh.uniforms.uRim=m.userData.rim;sh.uniforms.uRimStr=m.userData.rimStr;
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vObj;").replace("#include <begin_vertex>","#include <begin_vertex>\nvObj=position;");
+    var f="";
+    if(o.fib)f+="float fb=sin(vObj.y*"+o.fib.toFixed(1)+"+sin(vObj.x*"+(o.fib*.31).toFixed(1)+")*1.7+sin(vObj.z*"+(o.fib*.23).toFixed(1)+")*1.3);diffuseColor.rgb*=1.0-"+o.fibAmp.toFixed(3)+"*(0.5+0.5*fb);\n";
+    if(o.pores)f+="float pn=fract(sin(dot(floor(vObj*"+o.pores.toFixed(1)+"),vec3(12.9898,78.233,37.719)))*43758.5453);diffuseColor.rgb*=0.94+0.08*pn;\n";
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 vObj;uniform vec3 uRim;uniform float uRimStr;")
+      .replace("#include <color_fragment>","#include <color_fragment>\n"+f)
+      .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uRim*uRimStr*pow(1.0-abs(dot(normal,normalize(vViewPosition))),"+o.pow.toFixed(2)+");");
+  };
+  m.customProgramCacheKey=function(){return "rim"+o.fib+"_"+o.pores+"_"+o.pow};
+  return m;
+}
+/* x-ray skin: only the silhouette shows, like a clinical render */
+function xraySkin(base){
+  var m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.FrontSide,
+    uniforms:{uOp:{value:1},uCol:{value:new THREE.Color(0x9cc3ff)},uCore:{value:new THREE.Color(0xe9b596)}},
+    vertexShader:"varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}",
+    fragmentShader:"uniform float uOp;uniform vec3 uCol;uniform vec3 uCore;varying vec3 vN;varying vec3 vV;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),2.2);gl_FragColor=vec4(mix(uCore*.55,uCol,f),(0.035+0.5*f)*uOp);}"});
+  m.userData.base=base;fadeMats.push(m);return m;
+}
+function link(p,q,r,m){
+  var d=new THREE.Vector3().subVectors(q,p),l=d.length(),me=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,10),m);
+  me.position.copy(p).addScaledVector(d,.5);me.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return me;
+}
+function tube(p3,r,m,seg){return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p3),seg||48,r,14,false),m)}
+function wrap(o){var g=new THREE.Group();g.add(o.g);o.g=g;return o}
+
+function buildSynapse(){
+  var g=new THREE.Group(),nt=noiseTex(3);
+  var mem={roughness:.3,transparent:true,opacity:.55,clearcoat:1,clearcoatRoughness:.15,side:THREE.DoubleSide,depthWrite:false,bumpMap:nt,bumpScale:.8};
+  var mPre=phys(0x4a74c9,mem),mPost=phys(0x8a63c8,mem);
+  var pre=new THREE.Mesh(displace(new THREE.SphereGeometry(.8,56,56),.05,3.2,1),mPre);pre.scale.set(1.25,.9,.9);pre.position.set(-1,.15,0);g.add(pre);
+  var pc=new THREE.Mesh(new THREE.SphereGeometry(.74,32,32),glow(0x6fa8ff,.16));pc.scale.copy(pre.scale);pc.position.copy(pre.position);g.add(pc);
+  g.add(tube([V(-3.3,1.1,-.3),V(-2.5,.85,-.1),V(-1.8,.45,0),V(-1.3,.2,0)],.3,mPre));
+  var my1=phys(0xc9b892,{roughness:.6,clearcoat:.3,envMapIntensity:.4,bumpMap:nt,bumpScale:.4}),a0=V(-3.3,1.1,-.3),a1=V(-1.3,.2,0);
+  [[.04,.34],[.44,.74]].forEach(function(s){g.add(link(a0.clone().lerp(a1,s[0]),a0.clone().lerp(a1,s[1]),.42,my1))});
+  var post=new THREE.Mesh(displace(new THREE.SphereGeometry(.7,56,56),.05,3.6,5),mPost);post.scale.set(1.1,.9,.9);post.position.set(1.05,-.05,0);g.add(post);
+  var qc=new THREE.Mesh(new THREE.SphereGeometry(.64,32,32),glow(0xb18bff,.16));qc.scale.copy(post.scale);qc.position.copy(post.position);g.add(qc);
+  g.add(tube([V(3.3,-1.2,.2),V(2.5,-.85,.1),V(1.85,-.4,0),V(1.45,-.1,0)],.3,mPost));
+  g.add(tube([V(2.6,-.95,.1),V(2.85,-.4,.5),V(2.7,.15,.7)],.09,mPost));
+  var sp=new THREE.Mesh(new THREE.SphereGeometry(.17,24,24),mPost);sp.position.set(2.7,.15,.7);g.add(sp);
+  function xPre(y,z){return -1+1.0*Math.sqrt(Math.max(0,1-(y-.15)*(y-.15)/.5184-z*z/.5184))}
+  function xPost(y,z){return 1.05-.77*Math.sqrt(Math.max(0,1-(y+.05)*(y+.05)/.3969-z*z/.3969))}
+  /* synaptic vesicles: lipid shell + glowing cargo */
+  var vs=phys(0x2fb7bd,{transparent:true,opacity:.5,roughness:.15,clearcoat:1,depthWrite:false}),vc=new THREE.MeshBasicMaterial({color:0x7ff4f7}),vg=new THREE.SphereGeometry(.095,20,20),vi=new THREE.SphereGeometry(.055,12,12);
+  for(var i=0;i<28;i++){
+    var y=.15+(rnd(i+31)-.5)*.95,z=(rnd(i+51)-.5)*.95,xm=xPre(y,z),x=i<6?xm-.13:-1.55+rnd(i+11)*(xm+1.55-.25);
+    var v=new THREE.Mesh(vg,vs);v.position.set(x,y,z);g.add(v);var c=new THREE.Mesh(vi,vc);c.position.copy(v.position);g.add(c)}
+  var mm=phys(0xd9784a,{bumpMap:nt,bumpScale:1,roughness:.5}),mg=new THREE.SphereGeometry(.16,24,24);
+  [[-1.55,-.25,.2],[-1.3,.45,-.3]].forEach(function(p,k){var m=new THREE.Mesh(displace(mg.clone(),.08,6,k),mm);m.position.set(p[0],p[1],p[2]);m.scale.set(2.3,.95,.95);m.rotation.z=k?.5:-.4;g.add(m)});
+  /* cell adhesion molecules across the cleft, receptors on the postsynaptic side */
+  var cm=phys(0x7d8aa0,{roughness:.5}),rm=phys(0xd6457f,{emissive:0xd6457f,emissiveIntensity:.25}),rg=new THREE.SphereGeometry(.05,14,14);
+  for(i=0;i<12;i++){var yy=.0+(rnd(i+200)-.5)*.8,zz=(rnd(i+230)-.5)*.8;g.add(link(V(xPre(yy+.1,zz),yy,zz),V(xPost(yy,zz),yy,zz),.011,cm))}
+  for(i=0;i<14;i++){var u=(rnd(i+71)-.5)*.9,w=(rnd(i+91)-.5)*.9,xp=xPost(u-.05,w);if(Math.pow((u)/.63,2)+Math.pow(w/.63,2)>.8)continue;
+    g.add(link(V(xp,u-.05,w),V(xp-.06,u-.05,w),.012,cm));var rc=new THREE.Mesh(rg,rm);rc.position.set(xp-.075,u-.05,w);rc.scale.set(.6,1.2,1.2);g.add(rc)}
+  var pm=phys(0x19b5c4,{emissive:0x19c5d4,emissiveIntensity:1.3,roughness:.1,clearcoat:0}),pg=new THREE.SphereGeometry(.035,10,10),parts=[];
+  for(i=0;i<36;i++){var m2=new THREE.Mesh(pg,pm);g.add(m2);var a=rnd(i+120)*6.283,r=Math.sqrt(rnd(i+150))*.4;parts.push({m:m2,o:i/36,y:Math.sin(a)*r,z:Math.cos(a)*r})}
+  var light=new THREE.PointLight(0x5ee7ff,1.2,3);light.position.set(.15,0,0);g.add(light);
+  var axon=new THREE.CatmullRomCurve3([V(-3.3,1.1,-.3),V(-2.5,.85,-.1),V(-1.8,.45,0),V(-1.3,.2,0)]);
+  var ap=new THREE.Mesh(new THREE.SphereGeometry(.09,16,16),new THREE.MeshBasicMaterial({color:0xfff3c4}));ap.visible=false;g.add(ap);
+  var ah=new THREE.Mesh(new THREE.SphereGeometry(.24,16,16),new THREE.MeshBasicMaterial({color:0xffc94d,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));ah.visible=false;g.add(ah);
+  var api={g:g,base:.6,tilt:.12,sway:true,burst:1};
+  api.pulse=function(sp){if(sp<=0||sp>=1){ap.visible=ah.visible=false;return}ap.visible=ah.visible=true;var p=axon.getPointAt(sp);ap.position.copy(p);ah.position.copy(p)};
+  api.upd=function(t){
+    var bs=Math.max(.001,api.burst);
+    parts.forEach(function(q){var s=(t*.22+q.o)%1,e=s*s*(3-2*s);q.m.position.set(-.3+e*.62,q.y*(1-.45*e)+Math.sin(t*3+q.o*20)*.03,q.z*(1-.45*e));q.m.scale.setScalar((.35+Math.sin(Math.PI*s)*.9)*bs)});
+    rm.emissiveIntensity=.25+1.3*api.burst;light.intensity=(1+Math.sin(t*3)*.5)*Math.max(.2,api.burst)};
+  return wrap(api);
+}
+function buildCell(){
+  var g=new THREE.Group(),nt=noiseTex(8);
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(1.3,64,64),phys(0x3aa3a8,{transparent:true,opacity:.26,roughness:.25,clearcoat:1,side:THREE.DoubleSide,depthWrite:false,bumpMap:nt,bumpScale:.5})));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(1.22,32,32),glow(0x4a8fc0,.08)));
+  g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.34,2),new THREE.MeshBasicMaterial({color:0x3aa3a8,wireframe:true,transparent:true,opacity:.1})));
+  var nuc=new THREE.Mesh(displace(new THREE.SphereGeometry(.5,48,48),.05,4,2),phys(0x4a5fc0,{transparent:true,opacity:.5,bumpMap:nt,bumpScale:1.2,roughness:.5,side:THREE.DoubleSide,depthWrite:false}));nuc.position.set(-.2,.1,0);g.add(nuc);
+  var nl=new THREE.Mesh(new THREE.SphereGeometry(.15,24,24),phys(0xd6457f,{emissive:0xd6457f,emissiveIntensity:.35}));nl.position.set(-.3,.18,.18);g.add(nl);
+  var ck=new THREE.Mesh(new THREE.TorusKnotGeometry(.18,.03,120,10,3,4),phys(0x8fa2f0,{roughness:.4}));ck.position.set(-.12,.02,-.08);g.add(ck);
+  var pp=phys(0xe9eefb,{roughness:.4}),pgm=new THREE.TorusGeometry(.035,.012,8,14);
+  for(var i=0;i<22;i++){var th=rnd(i+300)*6.283,ph=Math.acos(rnd(i+330)*2-1),n=V(Math.sin(ph)*Math.cos(th),Math.sin(ph)*Math.sin(th),Math.cos(ph)),p=new THREE.Mesh(pgm,pp);p.position.copy(n).multiplyScalar(.51).add(nuc.position);p.lookAt(p.position.clone().add(n));g.add(p)}
+  /* rough ER: folded sheets wrapped around the nucleus */
+  var er=phys(0x8e6bbf,{roughness:.4,transparent:true,opacity:.7,side:THREE.DoubleSide});
+  for(i=0;i<5;i++){var s=new THREE.Mesh(new THREE.SphereGeometry(.66+i*.045,40,20,i*.9,Math.PI*1.25,.25+i*.1,1.9),er);s.position.copy(nuc.position);s.rotation.set(i*.7,i*1.1,0);g.add(s)}
+  var mm=phys(0xd9784a,{bumpMap:nt,bumpScale:1,roughness:.5,transparent:true,opacity:.85}),sg=new THREE.SphereGeometry(.17,28,28),cr=phys(0xf0b08a,{roughness:.5});
+  for(i=0;i<8;i++){var m=new THREE.Mesh(displace(sg.clone(),.08,7,i),mm),t1=rnd(i+20)*6.283,p1=Math.acos(rnd(i+40)*2-1),r=.7+rnd(i+60)*.35;
+    m.position.set(r*Math.sin(p1)*Math.cos(t1),r*Math.sin(p1)*Math.sin(t1),r*Math.cos(p1));m.scale.set(1.8,.8,.8);m.rotation.set(rnd(i)*3,rnd(i+5)*3,rnd(i+8)*3);g.add(m);
+    for(var k=-1;k<=1;k++){var cs=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.012,14),cr);cs.position.x=k*.06;cs.rotation.z=Math.PI/2;m.add(cs)}}
+  var gm=phys(0xe0b04a,{roughness:.4});
+  for(i=0;i<5;i++){var gs=new THREE.Mesh(new THREE.SphereGeometry(.3,28,16),gm);gs.scale.set(1,.16,.7-i*.05);gs.position.set(.62,-.5+i*.085,-.45);gs.rotation.z=.3;g.add(gs)}
+  var lm=phys(0x4caf7a,{emissive:0x2e8f5a,emissiveIntensity:.25}),lg=new THREE.SphereGeometry(.06,14,14);
+  for(i=0;i<16;i++){var v=new THREE.Mesh(lg,lm),t2=rnd(i+80)*6.283,p3=Math.acos(rnd(i+99)*2-1),r2=.5+rnd(i+120)*.7;
+    v.position.set(r2*Math.sin(p3)*Math.cos(t2),r2*Math.sin(p3)*Math.sin(t2),r2*Math.cos(p3));g.add(v)}
+  /* microtubules */
+  var mt=phys(0x8a96a8,{roughness:.5});
+  for(i=0;i<14;i++){var d=V(rnd(i+500)-.5,rnd(i+520)-.5,rnd(i+540)-.5).normalize(),o=V(-.2,.1,0).addScaledVector(d,.55),e=V(0,0,0).addScaledVector(d,1.15);
+    g.add(tube([o,o.clone().lerp(e,.5).add(V(rnd(i+560)*.1,rnd(i+580)*.1,0)),e],.011,mt,24))}
+  return wrap({g:g,base:1.15,tilt:.25});
+}
+function buildDNA(){
+  var g=new THREE.Group(),pairs=30,rise=.13,rad=.6,off2=2.4,ph=.4;
+  function P(i,s,r){var a=i*ph+s*off2;return V(Math.cos(a)*(r||rad),(i-pairs/2)*rise,Math.sin(a)*(r||rad))}
+  var sm=[phys(0x1f4f9c,{roughness:.25,emissive:0x1f4f9c,emissiveIntensity:.05}),phys(0x0b7a75,{roughness:.25,emissive:0x0b7a75,emissiveIntensity:.05})];
+  [0,1].forEach(function(s){var pp=[];for(var j=-1;j<=pairs*4+1;j++)pp.push(P(j/4,s));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pp),pairs*10,.05,12,false),sm[s]));
+    var sg=new THREE.SphereGeometry(.1,20,20),su=new THREE.SphereGeometry(.065,14,14);
+    for(var i=0;i<=pairs;i++){var b=new THREE.Mesh(sg,sm[s]);b.position.copy(P(i,s));g.add(b);var u=new THREE.Mesh(su,sm[s]);u.position.copy(P(i+.5,s,rad-.05));g.add(u)}});
+  var cols=[[0xc2562f,0xe0b04a],[0x4caf7a,0x5a8fd6]];
+  for(var i=0;i<=pairs;i++){
+    var A=P(i,0,rad-.05),B=P(i,1,rad-.05),M=A.clone().lerp(B,.5),c=cols[Math.floor(rnd(i+3)*2)],fl=rnd(i+9)>.5,c1=c[fl?1:0],c2=c[fl?0:1];
+    g.add(link(A,M,.036,phys(c1,{emissive:c1,emissiveIntensity:.15,roughness:.3})));
+    g.add(link(M,B,.036,phys(c2,{emissive:c2,emissiveIntensity:.15,roughness:.3})));
+    var h=new THREE.Mesh(new THREE.SphereGeometry(.03,10,10),phys(0xffffff,{roughness:.2}));h.position.copy(M);g.add(h);
+  }
+  return wrap({g:g,base:.95,tilt:.35});
+}
+function buildProtein(){
+  var g=new THREE.Group();
+  function B(t){return V(Math.sin(3*t+.3)*1.1+Math.sin(7*t)*.2,Math.cos(2*t)+Math.cos(5*t+1)*.3,Math.sin(5*t+1.2)*.85)}
+  var SEG=[[0,.7,0],[.7,1.7,1],[1.7,1.95,0],[1.95,2.65,2],[2.65,2.9,0],[2.9,3.9,1],[3.9,4.15,0],[4.15,4.85,2],[4.85,5.1,0],[5.1,6.1,1],[6.1,6.283,0]];
+  var mats=[phys(0x8a96a8,{roughness:.5}),phys(0x2a6fc9,{roughness:.28}),phys(0xd9784a,{roughness:.3})],ref=V(0,1,0);
+  SEG.forEach(function(s){
+    var n=s[2]===1?90:40,pp=[];
+    for(var i=0;i<=n;i++){var u=i/n,t=s[0]+(s[1]-s[0])*u,c=B(t),T=B(t+.01).sub(B(t-.01)).normalize(),Nn=new THREE.Vector3().crossVectors(T,ref).normalize(),Bn=new THREE.Vector3().crossVectors(T,Nn);
+      if(s[2]===1){var a=u*(s[1]-s[0])*14,am=.2*Math.pow(Math.sin(Math.PI*u),.5);c.addScaledVector(Nn,Math.cos(a)*am).addScaledVector(Bn,Math.sin(a)*am)}
+      pp.push(c)}
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pp),n*3,s[2]===1?.07:(s[2]===2?.055:.035),10,false),mats[s[2]]));
+    if(s[2]===2){var dir=pp[n].clone().sub(pp[n-1]).normalize(),cone=new THREE.Mesh(new THREE.ConeGeometry(.12,.28,16),mats[2]);
+      cone.position.copy(pp[n]).addScaledVector(dir,.1);cone.quaternion.setFromUnitVectors(V(0,1,0),dir);g.add(cone)}
+  });
+  var site=new THREE.Mesh(new THREE.SphereGeometry(.09,20,20),phys(0xe0b04a,{emissive:0xe0b04a,emissiveIntensity:.6}));site.position.copy(B(2.3)).multiplyScalar(.6);g.add(site);
+  return wrap({g:g,base:1.05,tilt:.2});
+}
+
+
+/*FILM_START*/
+var BC=V(0,1.6501,-.0212),TC=V(-.3051,.7446,.0941),PD=V(.7,.25,.67).normalize(),CT=V(.045,1.692,-.03);
+var PATH=[TC.clone().addScaledVector(PD,-.0015),V(-.3,.775,.066),V(-.283,.82,.046),V(-.256,.885,.032),V(-.234,1.0,.018),V(-.205,1.124,-.012),V(-.17,1.26,-.03),V(-.12,1.38,-.036),V(-.07,1.425,-.04),V(-.02,1.46,-.043),V(0,1.5,-.043),V(0,1.545,-.043),V(0,1.585,-.033),V(.008,1.635,-.02),V(.028,1.668,-.025),CT.clone().add(V(0,-.004,0))];
+var pathCurve=new THREE.CatmullRomCurve3(PATH,false,"centripetal");
+function uOf(p){var best=0,bd=1e9;for(var i=0;i<=600;i++){var d=pathCurve.getPointAt(i/600).distanceTo(p);if(d<bd){bd=d;best=i/600}}return best}
+var U={sh:uOf(PATH[7]),cord:uOf(PATH[11]),th:uOf(PATH[13])};
+function Pu(u){return pathCurve.getPointAt(clamp(u,0,1))}
+var T={touch:2.6,A:3.4,B:7.6,C:10.4,D:11.2,E:16.6,F:17.2,G:20.2,H:24.4};
+function ease(x){x=clamp(x,0,1);return x*x*(3-2*x)}
+function eio(x){x=clamp(x,0,1);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
+function lerpV(a,b,k){return new THREE.Vector3().lerpVectors(a,b,k)}
+function pieces(t,K){for(var i=0;i<K.length-1;i++){if(t<=K[i+1][0]){var a=K[i],b=K[i+1];return a[1]+(b[1]-a[1])*clamp((t-a[0])/(b[0]-a[0]),0,1)}}return K[K.length-1][1]}
+function pulseU(t){if(t<T.E)return pieces(t,[[2.7,0],[T.B,U.sh],[T.C,U.cord],[T.D,U.cord+.004]]);return pieces(t,[[T.E,U.th],[T.G,1]])}
+function sceneAt(t){return t<T.D?"body":(t<T.E?"syn":(t<T.G?"brain":"out"))}
+function flashA(t){if(t<T.D)return ease((t-10.7)/.5);if(t<11.7)return 1-ease((t-T.D)/.5);if(t<16.1)return 0;if(t<T.E)return ease((t-16.1)/.5);return 1-ease((t-T.E)/.5)}
+var SYN_P=new THREE.CatmullRomCurve3([V(-3.8,1.6,3.4),V(-1.9,1.05,2.4),V(-.45,.2,1.2),V(.55,.05,.95),V(2,-.4,1.5)]);
+var SYN_L=new THREE.CatmullRomCurve3([V(-2.8,.9,0),V(-1,.25,0),V(.15,0,0),V(1,-.05,0),V(2.4,-.7,.1)]);
+function filmShot(t){
+  var sc=sceneAt(t),pos=new THREE.Vector3(),look=new THREE.Vector3(),fov=40,u=pulseU(t);
+  if(sc==="body"){
+    if(t<T.A){var k=eio(t/T.A);pos.copy(TC).add(lerpV(V(-.3,.12,.55),V(-.07,.045,.17),k));look.copy(TC).add(V(.015,.025,-.01));fov=36-6*k}
+    else if(t<T.B){var f=ease((t-T.A)/(T.B-T.A));pos.copy(Pu(Math.max(0,u-.012))).add(lerpV(V(-.07,.045,.17),V(.12,.03,.28),f));look.copy(Pu(u+.035));fov=30+6*f}
+    else if(t<T.C){var f2=ease((t-T.B)/(T.C-T.B));pos.copy(Pu(u-.012)).add(lerpV(V(.12,.03,.28),V(.17,.05,.4),f2));look.copy(Pu(u+.04));fov=36}
+    else{var kd=eio((t-T.C)/(T.D-T.C));pos.copy(Pu(U.cord)).add(lerpV(V(.17,.05,.4),V(.004,.002,.008),kd));look.copy(Pu(U.cord+.03));fov=36+60*kd}
+  }else if(sc==="syn"){
+    var s=eio((t-T.D)/(T.E-T.D));pos.copy(SYN_P.getPoint(s));look.copy(SYN_L.getPoint(s));fov=52-12*s;
+  }else{
+    var fg=ease((t-T.F)/(T.G-T.F));pos.copy(Pu(u-.02)).add(lerpV(V(.025,.02,.09),V(.05,.06,.07),fg));look.copy(Pu(u+.03));fov=40;
+  }
+  return {pos:pos,look:look,fov:fov,scene:sc,u:u};
+}
+/*FILM_END*/
+
+/* ---------- anatomy rigs ---------- */
+var world=new THREE.Group(),bodyRig=new THREE.Group(),brainRig=new THREE.Group();
+var gSkin=new THREE.Group(),gTorso=new THREE.Group(),gArm=new THREE.Group(),gHead=new THREE.Group();
+var fadeMats=[],brainMats=[],anatomyOK=false,filmReady=false,nm=null;
+var pencil=new THREE.Group(),nerveFull,nerveLit,pulseG=new THREE.Group(),trail=[],ripple,cortexGlow,netLines=new THREE.Group(),pulseLight;
+var NERVE_SEG=360,NERVE_R=8,nerveIdx=0;
+function bodyMat(c,o,base){var m=phys(c,Object.assign({transparent:true},o||{}));m.userData.base=base===undefined?1:base;m.opacity=m.userData.base;fadeMats.push(m);return m}
+function setBodyFade(k){fadeMats.forEach(function(m){if(m.uniforms)m.uniforms.uOp.value=m.userData.base*k;else m.opacity=m.userData.base*k})}
+function setBrainOp(o){brainMats.forEach(function(m){m.opacity=o;m.visible=o>.01;m.depthWrite=o>.95})}
+/* x-ray twin of the brain for the inside-the-head shot: the silhouette glows, the interior stays readable */
+var xBrainMat=null,xBrain=new THREE.Group();
+function setXBrain(o){if(!xBrainMat)return;xBrainMat.uniforms.uOp.value=o;xBrain.visible=o>.01}
+function buildPencil(){
+  var g=new THREE.Group(),Y=V(0,1,0);
+  var wood=phys(0xe0b98a,{roughness:.6,clearcoat:0}),body=phys(0xf2c230,{roughness:.4,clearcoat:.6}),lead=phys(0x2b2f36,{roughness:.5,clearcoat:0}),fer=phys(0xc9ccd1,{roughness:.25,metalness:1,clearcoat:0}),er=phys(0xe58fa0,{roughness:.7,clearcoat:0});
+  var r=.0037;
+  function add(geo,m,y){var o=new THREE.Mesh(geo,m);o.position.y=y;g.add(o);return o}
+  var tip=add(new THREE.ConeGeometry(.0013,.005,12),lead,.0025);tip.rotation.x=Math.PI;
+  var cone=add(new THREE.CylinderGeometry(r,.0013,.022,6),wood,.016);
+  add(new THREE.CylinderGeometry(r,r,.15,6),body,.102);
+  add(new THREE.CylinderGeometry(r*1.04,r*1.04,.012,16),fer,.1835);
+  add(new THREE.CylinderGeometry(r*.98,r*.98,.008,16),er,.1935);
+  g.userData.len=.2;return g;
+}
+function buildPathMeshes(){
+  var tg=new THREE.TubeGeometry(pathCurve,NERVE_SEG,.0016,NERVE_R,false);
+  nerveFull=new THREE.Mesh(tg,new THREE.MeshBasicMaterial({color:0xf2c14e,transparent:true,opacity:.16,depthWrite:false,blending:THREE.AdditiveBlending}));
+  var lg=new THREE.TubeGeometry(pathCurve,NERVE_SEG,.0021,NERVE_R,false);
+  nerveLit=new THREE.Mesh(lg,new THREE.MeshBasicMaterial({color:0xffa630,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false}));nerveLit.geometry.setDrawRange(0,0);
+  bodyRig.add(nerveFull,nerveLit);
+  var core=new THREE.Mesh(new THREE.SphereGeometry(.0024,16,16),new THREE.MeshBasicMaterial({color:0xfff6d8}));
+  pulseG.add(core,glowSprite(0xffd27a,.95,.016),glowSprite(0xff9f43,.35,.05));
+  pulseLight=new THREE.PointLight(0xffc46b,.9,1.6,2);pulseG.add(pulseLight);pulseG.visible=false;
+  for(var i=0;i<22;i++){var tr=glowSprite(0xffc94d,.5,.012);trail.push(tr);bodyRig.add(tr)}
+  bodyRig.add(pulseG);
+  ripple=new THREE.Mesh(new THREE.RingGeometry(.86,1,48),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));ripple.position.copy(TC);ripple.lookAt(TC.clone().add(PD));ripple.visible=false;bodyRig.add(ripple);
+  pencil=buildPencil();pencil.quaternion.setFromUnitVectors(V(0,1,0),PD);bodyRig.add(pencil);
+}
+function attachBrain(gltf){
+  var byName={};gltf.scene.traverse(function(o){if(o.isMesh)byName[o.name]=o});
+  /* wet tissue: pink-grey cortex with a moist clearcoat, a cool rim and faint surface vessels */
+  var brainM=rimify(phys(0xb9827a,{roughness:.5,clearcoat:.55,clearcoatRoughness:.35,envMapIntensity:.35,transparent:true}),{rim:0x9fb8ff,str:.35,fib:260,fibAmp:.06,pores:900}),
+      cereb=rimify(phys(0xa86c6a,{roughness:.5,clearcoat:.5,clearcoatRoughness:.3,envMapIntensity:.35,transparent:true}),{rim:0x9fb8ff,str:.3,fib:1400,fibAmp:.12}),
+      stem=rimify(phys(0xae7a72,{roughness:.5,clearcoat:.5,envMapIntensity:.35,transparent:true}),{rim:0x9fb8ff,str:.3}),
+      cn=rimify(phys(0xf0cf7a,{roughness:.4,clearcoat:.4,emissive:0x3a2a00,transparent:true}),{rim:0xffe2a0,str:.4}),
+      cord=rimify(phys(0xf0d690,{roughness:.4,clearcoat:.4,transparent:true}),{rim:0xffe2a0,str:.35});
+  brainMats=[brainM,cereb,stem,cn,cord];
+  /* bone: ivory, matte, porous, with a warm rim */
+  var bone=function(o){return rimify(bodyMat(0xcbbb98,{roughness:.66,clearcoat:.12,clearcoatRoughness:.6,envMapIntensity:.45},o),{rim:0xfff0d6,str:.18,pores:2400})};
+  var muscle=function(o){return rimify(bodyMat(0x7c1f1b,{roughness:.45,clearcoat:.6,clearcoatRoughness:.3,envMapIntensity:.5,depthWrite:false},o),{rim:0xff7a66,str:.45,fib:5200,fibAmp:.3})};
+  var MAP={brain:[brainM,brainRig],cerebellum:[cereb,brainRig],brainstem:[stem,brainRig],cranial_nerves:[cn,brainRig],spinal_cord:[cord,brainRig],
+    skin:[xraySkin(1),gSkin],
+    skull:[bone(.22),gHead],mandible:[bone(.22),gHead],spine_cervical:[bone(.9),gTorso],spine_thoracic:[bone(.8),gTorso],ribs_l:[bone(.5),gTorso],ribs_r:[bone(.5),gTorso],
+    heart:[rimify(bodyMat(0xa52a24,{roughness:.4,clearcoat:.8,clearcoatRoughness:.25},.85),{rim:0xff8a7a,str:.4,fib:2600,fibAmp:.15}),gTorso],
+    hand_r:[bone(1),gArm],forearm_r:[bone(1),gArm],humerus_r:[bone(1),gArm],scapula_r:[bone(.9),gArm],clavicle_r:[bone(.9),gArm],
+    hand_muscles_r:[muscle(.55),gArm],forearm_muscles_r:[muscle(.55),gArm],
+    upper_arm_muscles_r:[muscle(.5),gArm],shoulder_muscles_r:[muscle(.42),gArm]};
+  Object.keys(byName).forEach(function(k){
+    var m=byName[k],e=MAP[k];if(!e)return;
+    if(!m.geometry.attributes.normal)m.geometry.computeVertexNormals();
+    m.material=e[0];m.matrixAutoUpdate=true;m.parent&&m.parent.remove(m);e[1].add(m);
+    if(k==="skin"||k==="ribs_l"||k==="ribs_r")m.renderOrder=2;
+  });
+  bodyRig.add(gSkin,gTorso,gArm,gHead);
+  /* network of fibres inside the brain, from the thalamus to the cortex */
+  var rc=new THREE.Raycaster(),bm=byName.brain,th=V(.008,1.635,-.02);nm=new THREE.MeshBasicMaterial({color:0xf2c14e,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending});
+  if(bm){bm.updateMatrixWorld(true);for(var i=0;i<26;i++){var d=V(rnd(i+1)*2-1,.25+rnd(i+30)*.9,rnd(i+60)*2-1).normalize();rc.set(th,d);var h=rc.intersectObject(bm)[0];if(!h)continue;
+    var q=h.point.clone().addScaledVector(d,-.003),mid=th.clone().lerp(q,.5).add(V((rnd(i+90)-.5)*.02,(rnd(i+120)-.5)*.02,(rnd(i+150)-.5)*.02));
+    netLines.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([th,mid,q]),20,.0007,5,false),nm))}}
+  brainRig.add(netLines);
+  xBrainMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    uniforms:{uOp:{value:0},uCol:{value:new THREE.Color(0xff9e8c)},uCore:{value:new THREE.Color(0x3a1d2a)}},
+    vertexShader:"varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}",
+    fragmentShader:"uniform float uOp;uniform vec3 uCol;uniform vec3 uCore;varying vec3 vN;varying vec3 vV;void main(){float f=pow(1.0-abs(dot(normalize(vN),normalize(vV))),3.0);gl_FragColor=vec4((uCore*.08+uCol*f*.3)*uOp,1.0);}"});
+  ["brain","cerebellum","brainstem"].forEach(function(k){var m=byName[k];if(m){var x=new THREE.Mesh(m.geometry,xBrainMat);x.position.copy(m.position);x.quaternion.copy(m.quaternion);x.scale.copy(m.scale);xBrain.add(x)}});
+  xBrain.visible=false;brainRig.add(xBrain);
+  cortexGlow=glowSprite(0xffd27a,0,.02);cortexGlow.position.copy(CT);brainRig.add(cortexGlow);
+}
+function fallbackBrain(){
+  var nt=noiseTex(5),m=phys(0xe4aaa6,{roughness:.5,clearcoat:.4,bumpMap:nt,bumpScale:2,transparent:true});brainMats=[m];
+  [-1,1].forEach(function(s){var h=new THREE.Mesh(displace(new THREE.SphereGeometry(.07,48,48),.07,60,s),m);h.scale.set(.52,.78,1.25);h.position.set(s*.036,1.65,-.021);brainRig.add(h)});
+}
+function setupRigs(){
+  bodyRig.position.copy(BC).negate();brainRig.position.copy(BC).negate();
+  world.add(bodyRig,brainRig);
+}
+function loadAnatomy(done){
+  try{
+    new THREE.GLTFLoader().load("anatomy.glb",function(g){try{attachBrain(g);buildPathMeshes();anatomyOK=true}catch(e){fallbackBrain()}done()},undefined,function(){fallbackBrain();done()});
+  }catch(e){fallbackBrain();done()}
+}
+
+/* floating motes in front of the camera: depth and atmosphere for the film and the hero */
+function buildDust(){
+  var n=mobileQ.matches?90:180,pos=new Float32Array(n*3),g=new THREE.BufferGeometry();
+  for(var i=0;i<n;i++){pos[i*3]=(rnd(i+700)-.5)*9;pos[i*3+1]=(rnd(i+800)-.5)*6;pos[i*3+2]=-1-rnd(i+900)*7}
+  g.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  var m=new THREE.PointsMaterial({map:glowTex(),size:.07,sizeAttenuation:true,transparent:true,opacity:.0,depthWrite:false,blending:THREE.AdditiveBlending,color:0xbcd2ff});
+  var pts=new THREE.Points(g,m);pts.userData.base=pos.slice();pts.frustumCulled=false;return pts;
+}
+function updDust(t,film){
+  if(!dust)return;var a=dust.geometry.attributes.position,b=dust.userData.base,dk=isDark()||film;
+  dust.material.opacity+=((film?.75:(dk?.4:0))-dust.material.opacity)*.05;dust.visible=dust.material.opacity>.01;if(!dust.visible)return;
+  for(var i=0;i<a.count;i++){a.array[i*3]=b[i*3]+Math.sin(t*.13+i)*.25;a.array[i*3+1]=b[i*3+1]+((t*.05+rnd(i+1000)*6)%6)-3+Math.cos(t*.11+i*.7)*.15}
+  a.needsUpdate=true;
+}
+function initGL(){
+  if(!window.THREE)return;
+  try{renderer=new THREE.WebGLRenderer({canvas:$("#gl"),antialias:true,alpha:true});}catch(e){renderer=null;return}
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=isDark()?1.1:.95;
+  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(45,1,.1,200);camera.position.set(0,0,6.5);scene.add(camera);
+  camLight=new THREE.PointLight(0xffffff,0);camLight.position.set(.4,.5,.3);camera.add(camLight);
+  try{
+    var pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene();
+    es.add(new THREE.Mesh(new THREE.BoxGeometry(24,24,24),new THREE.MeshBasicMaterial({color:0x5f6f88,side:THREE.BackSide})));
+    var pl=function(c,k,w,h,x,y,z){var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};
+    pl(0xffffff,9,10,3,0,9,4);pl(0xdbeaff,6,3,9,-9,1,2);pl(0xfff1e0,5,3,7,9,-1,-2);pl(0xcfe9e6,5,10,3,0,-9,-4);pl(0xffffff,4,4,4,2,2,-10);
+    scene.environment=pm.fromScene(es,.02).texture;
+  }catch(e2){}
+  scene.add(new THREE.AmbientLight(0xffffff,.16));
+  var d=new THREE.DirectionalLight(0xfff6ec,1.0);d.position.set(3,4,5);scene.add(d);
+  var p1=new THREE.PointLight(0x7fb6ff,.7);p1.position.set(-4,-2,3);scene.add(p1);
+  var p2=new THREE.PointLight(0xffd7b0,.6);p2.position.set(4,2,-2);scene.add(p2);
+  var rim=new THREE.DirectionalLight(0x9db9ff,.55);rim.position.set(-3,2,-5);scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xdfe8ff,0x2a1c18,.22));
+  dust=buildDust();camera.add(dust);
+  setupRigs();
+  models=[{g:world,base:S0,tilt:.12,sway:true,brain:true},buildSynapse(),buildCell(),buildDNA(),buildProtein()];
+  models.forEach(function(m){scene.add(m.g)});
+  world.visible=true;
+}
+function themeGL(){if(renderer)renderer.toneMappingExposure=isDark()?1.1:.95}
+function resizeGL(){
+  if(!renderer)return;
+  var w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  var m=mobileQ.matches;off.x=m?0:1.7;off.y=m?.95:0;off.s=m?.62:1;off.k=m?.6:1;
+}
+addEventListener("pointermove",function(e){mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1;
+  if(drag.on){var dx=(e.clientX-drag.x)*.006,dy=(e.clientY-drag.y)*.004;drag.x=e.clientX;drag.y=e.clientY;drag.ry+=dx;drag.rx=clamp(drag.rx+dy,-.6,.6);drag.vy=dx;drag.vx=dy*.5}});
+(function(){var cv=$("#gl");
+  cv.addEventListener("pointerdown",function(e){if(e.pointerType==="touch"||film.on||!renderer)return;drag.on=true;drag.x=e.clientX;drag.y=e.clientY;drag.vx=drag.vy=0;html.classList.add("grabbing");try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+  ["pointerup","pointercancel","lostpointercapture"].forEach(function(n){cv.addEventListener(n,function(){if(!drag.on)return;drag.on=false;html.classList.remove("grabbing");if(reduce)drag.vx=drag.vy=0})});
+})();
+function C(i){return (i+.5)/NB}
+var SPAN=[[C(0),C(0)],[C(1),C(1)],[C(2),C(2)],[C(3),C(3)],[C(4),C(4)]],ORB=[[0,.95],[-1.75,-.6],[1.75,-.6],[0,-1.45],[0,0]],CLUSTER=[1,1,1,1,0];
+function heroPose(t,p,b){return {x:off.x+ORB[0][0]*b*off.k,y:off.y+ORB[0][1]*b*off.k+Math.sin(t*.8)*.07,ry:Math.sin(t*.35)*.4+p*1.4,rx:.12+Math.sin(t*.4)*.1}}
+function frameGL(p,t){
+  var b=smooth(C(5)-1.1*HW,C(5)-.2*HW,p);
+  models.forEach(function(m,i){
+    var s0=SPAN[i][0],s1=SPAN[i][1],d=p<s0?(i===0?0:s0-p):(p>s1?p-s1:0),w=1-smooth(.55*HW,HW,d);
+    var s=Math.max(w,b*CLUSTER[i])*(1-.58*b)*m.base*off.s;
+    m.g.visible=s>.01;if(!m.g.visible)return;
+    m.g.scale.setScalar(s);
+    m.g.position.set(off.x+ORB[i][0]*b*off.k,off.y+ORB[i][1]*b*off.k+Math.sin(t*.8+i)*.07,0);
+    m.g.rotation.y=(m.sway?Math.sin(t*.35)*.4+p*1.4:t*.3+p*(i%2?-6:6))+drag.ry;
+    m.g.rotation.x=m.tilt+Math.sin(t*.4+i)*.1+drag.rx;
+    if(m.upd)m.upd(t);
+  });
+  if(!drag.on){drag.ry+=drag.vy;drag.rx+=drag.vx;drag.vy*=.94;drag.vx*=.94;drag.rx*=.96}
+  camera.position.x+=(mx*.4-camera.position.x)*.04;camera.position.y+=(-my*.28-camera.position.y)*.04;camera.lookAt(0,0,0);
+  updDust(t,false);
+  renderer.render(scene,camera);
+}
+
+/* ================= Film ================= */
+var film={on:false,t:0,skipReq:false,loaded:false,done:false},camP=new THREE.Vector3(),camL=new THREE.Vector3(),camF=36,lastScene="",gEnd=null;
+var CAPS=[[0,"01","Touch","A fingertip meets a pencil, and receptors in the skin begin to fire"],[T.A,"02","Signal","Sensory neurons carry the message up the arm as electrical impulses"],[T.B,"03","Spinal cord","The signal climbs toward the brain, passing from neuron to neuron"],[T.D,"04","Synapse","At each junction, chemical messengers cross a gap about 20 nanometers wide"],[T.E,"05","Cortex","By way of the thalamus, the message reaches the somatosensory cortex, where touch becomes perception"],[T.G,"06","Synaptera","The bridge between ideas and implementation for biology learning"]];
+var capIdx=-1,capEl=$("#cap"),flashEl=$("#flash"),progEl=$("#prog");
+/* captions arrive word by word, sharpening out of a blur; screen readers get the plain sentence */
+function words(el,txt){el.setAttribute("aria-label",txt);el.innerHTML=txt.split(" ").map(function(w,k){return '<span class="w" aria-hidden="true" style="--i:'+k+'">'+w+'</span>'}).join(" ")}
+function setCap(i){
+  if(i===capIdx)return;capIdx=i;capEl.style.opacity=0;
+  setTimeout(function(){var c=CAPS[i];if(!c)return;$("#capN").textContent=c[1]+" / 06";words($("#capT"),c[2]);words($("#capD"),c[3]);capEl.style.opacity=1},300);
+}
+function w2(v){return v.clone().sub(BC).multiplyScalar(S0*off.s).add(world.position)}
+function setScene(sc){
+  if(sc===lastScene)return;lastScene=sc;
+  var syn=models[1];
+  world.visible=sc!=="syn";syn.g.visible=sc==="syn";
+  models.forEach(function(m,i){if(i>1)m.g.visible=false});
+  gSkin.visible=gArm.visible=gTorso.visible=(sc==="body");
+  gHead.visible=(sc==="body");
+  netLines.visible=(sc==="brain"||sc==="out");
+  if(sc==="brain"){setBrainOp(0);setXBrain(1)}else if(sc==="out"){setBrainOp(.0);setXBrain(1)}else{setBrainOp(1);setXBrain(0)}
+  renderer.toneMappingExposure=sc==="syn"?.62:.78;
+  camP.set(0,0,0);camL.set(0,0,0);camF=0;
+}
+function startFilm(){
+  film.on=true;film.t=0;film.done=false;capIdx=-1;lastScene="";html.classList.add("film");window.scrollTo(0,0);
+  bodyRig.visible=true;setBodyFade(1);setBrainOp(1);camera.near=.01;camera.updateProjectionMatrix();camLight.intensity=.3;renderer.toneMappingExposure=.78;
+  world.position.set(off.x,off.y,0);world.rotation.set(0,0,0);world.scale.setScalar(S0*off.s);
+  $("#capT").textContent="";$("#capD").textContent="";$("#capN").textContent="";setCap(0);
+}
+function finishFilm(){
+  film.on=false;drag.rx=drag.ry=drag.vx=drag.vy=0;film.done=true;html.classList.remove("film");
+  bodyRig.visible=false;setBrainOp(1);setXBrain(0);netLines.visible=false;pulseG.visible=false;if(ripple)ripple.visible=false;
+  camera.near=.1;camera.fov=45;camera.updateProjectionMatrix();camera.position.set(0,0,6.5);camera.lookAt(0,0,0);camLight.intensity=0;
+  flashEl.style.opacity=0;models.forEach(function(m){m.g.visible=true});lastScene="";themeGL();
+  if(cortexGlow){cortexGlow.material.opacity=0}
+}
+function filmFrame(dt,tt){
+  film.t=Math.min(T.H,film.t+dt);var t=film.t,sh=filmShot(t),sc=sh.scene;
+  setScene(sc);setCap(t<T.A?0:t<T.B?1:t<T.D?2:t<T.E?3:t<T.G?4:5);updDust(tt,t<T.G+1);
+  flashEl.style.opacity=flashA(t).toFixed(3);progEl.style.transform="scaleX("+(t/T.H).toFixed(4)+")";
+  var syn=models[1];
+  if(sc==="syn"){
+    syn.g.position.set(0,0,0);syn.g.rotation.set(0,0,0);syn.g.scale.setScalar(1);
+    var ss=(t-T.D)/(T.E-T.D);syn.pulse(clamp(ss/.3,0,1.001));
+    syn.burst=smooth(.3,.46,ss);syn.upd(t);
+    camera.position.copy(sh.pos);camera.fov=sh.fov;camera.updateProjectionMatrix();camera.lookAt(sh.look);
+    return;
+  }
+  /* body, brain, zoom out */
+  var k=1-Math.exp(-(dt||.016)*8),tp=w2(sh.pos),tl=w2(sh.look);
+  if(camF===0){camP.copy(tp);camL.copy(tl);camF=sh.fov}else{camP.lerp(tp,k);camL.lerp(tl,k);camF+=(sh.fov-camF)*k}
+  var pos=camP.clone(),look=camL.clone(),fov=camF;
+  world.position.set(off.x,off.y,0);world.scale.setScalar(S0*off.s);
+  var hp=heroPose(tt,0,0),e=0;
+  if(t>=T.G){
+    e=eio((t-T.G)/(T.H-T.G));var hc=V(0,0,6.5),hl=V(0,0,0);
+    pos.lerp(hc,e);look.lerp(hl,e);fov+=(45-fov)*e;
+    world.position.set(off.x+(hp.x-off.x)*e,off.y+(hp.y-off.y)*e,0);
+    world.rotation.set(hp.rx*e,hp.ry*e,0);
+    setBodyFade(1-smooth(0,.5,e));setBrainOp(smooth(.1,.55,e));setXBrain(1-smooth(0,.45,e));
+    if(e>.55)bodyRig.visible=false;
+    if(e>.98){pos.copy(hc);look.copy(hl);fov=45}
+  }else world.rotation.set(0,0,0);
+  camera.position.copy(pos);camera.fov=fov;camera.updateProjectionMatrix();camera.lookAt(look);
+  /* pulse, trail, nerve */
+  var u=sh.u,showPulse=(t>=2.7&&t<T.D)||(t>=T.E&&t<T.G+.4);
+  pulseG.visible=showPulse;
+  if(showPulse){
+    pulseG.position.copy(Pu(u));var br=1+.15*Math.sin(t*14);pulseG.scale.setScalar(br);
+    trail.forEach(function(tr,i){var k=1-i/trail.length;tr.visible=true;tr.position.copy(Pu(u-(i+1)*.006));tr.scale.set(.013*k+.002,.013*k+.002,1);tr.material.opacity=.55*k*k})
+  }else trail.forEach(function(tr){tr.visible=false});
+  var frac=t<T.E?clamp(u,0,1):clamp(u,0,1);
+  nerveLit.geometry.setDrawRange(0,Math.floor(frac*NERVE_SEG)*NERVE_R*6);
+  /* pencil and contact ripple */
+  var kk=eio(t/T.touch);pencil.position.copy(TC).addScaledVector(PD,.0038+.2*(1-kk));pencil.visible=t<T.D;
+  var rt=t-T.touch;ripple.visible=rt>0&&rt<1.4;if(ripple.visible){var rk=(rt%.7)/.7;ripple.scale.setScalar(.002+.016*eio(rk));ripple.material.opacity=.8*(1-rk)*(rt<.7?1:.6)}
+  /* cortex arrival */
+  if(t>T.G-.9){var ca=ease((t-(T.G-.9))/.9)*(1-ease((t-T.G-.4)/1.4)),cb=1+.12*Math.sin(t*6);cortexGlow.material.opacity=.9*ca;cortexGlow.scale.set(.05*ca*cb,.05*ca*cb,1);nm.opacity=.25+.5*ca}else{cortexGlow.material.opacity=0;if(nm)nm.opacity=.3}
+  if(t>=T.H)finishFilm();
+}
+$("#skip").addEventListener("click",function(){if(film.on)finishFilm();film.skipReq=true;film.done=true;html.classList.remove("film")});
+addEventListener("keydown",function(e){if(e.key==="Escape"&&film.on){$("#skip").click()}});
+$("#replay").addEventListener("click",function(){if(renderer&&film.loaded&&!reduce)startFilm()});
+
+/* ================= Carousel (infinite) ================= */
+var ring=$("#ring"),dots=$("#dots"),label=$("#label"),STEP=360/N,panels=[],active=-1,R=700,H=400,W=520,ss=scrollY,pressed=false;
+PAGES.forEach(function(pg,i){
+  var el=document.createElement("div");el.className="panel"+(pg.featured?" feat":"");
+  el.innerHTML='<div class="ph"><div class="ico">'+icon(pg.icon,22)+'</div><div><p class="tag">0'+(i+1)+(pg.featured?' · Featured':'')+'</p><h3>'+pg.name+'</h3></div></div><p class="desc">'+pg.blurb+'</p><ul class="pts">'+pg.pts.map(function(x){return '<li>'+x+'</li>'}).join("")+'</ul><span class="open">Open page <b aria-hidden="true">→</b></span>';
+  el.addEventListener("click",function(e){if(i===active)openPage(pg,e);else goPanel(i)});
+  el.addEventListener("pointermove",function(e){var r=el.getBoundingClientRect();el.style.setProperty("--mx",((e.clientX-r.left)/r.width*100).toFixed(1)+"%");el.style.setProperty("--my",((e.clientY-r.top)/r.height*100).toFixed(1)+"%")});
+  ring.appendChild(el);panels.push(el);
+  var d=document.createElement("button");d.type="button";d.setAttribute("aria-label",pg.name);d.addEventListener("click",function(){goPanel(i)});dots.appendChild(d);
+});
+function sizeCar(){
+  var m=mobileQ.matches;
+  W=Math.min(m?460:560,innerWidth*.86);H=clamp(innerHeight*.5,m?250:320,420);
+  R=(W/2)/Math.tan(Math.PI/N)+70;
+  var rs=html.style;rs.setProperty("--w",W+"px");rs.setProperty("--h",H+"px");
+}
+function shift(d){window.scrollTo(0,scrollY+d*per);ss+=d*per}
+function toF(ft){
+  if(ft<0){shift(N);ft+=N}else if(ft>2*N){shift(-N);ft-=N}
+  window.scrollTo({top:carTop+ft*per,behavior:reduce?"auto":"smooth"});
+}
+function curF(){return (scrollY-carTop)/per}
+function goStep(d){toF(Math.round(curF())+d)}
+function goPanel(i){var base=Math.round(curF()),r=(((i-base)%N)+N)%N;toF(base+(r>N/2?r-N:r))}
+function frameCar(){
+  var f=Math.max(0,(ss-carTop)/per),rot=-f*STEP,idx=((Math.round(f)%N)+N)%N;
+  ring.style.transform="translateZ("+(-R)+"px) rotateX(-8deg) rotateY("+rot+"deg)";
+  for(var i=0;i<N;i++){
+    var a=(((i*STEP+rot)%360)+540)%360-180,c=Math.cos(a*Math.PI/180),k=(c+1)/2,el=panels[i];
+    el.style.transform="rotateY("+(i*STEP)+"deg) translateZ("+R+"px) scale("+(.92+.08*Math.pow(k,2)).toFixed(4)+")";
+    el.style.opacity=(.2+.8*Math.pow(k,1.4)).toFixed(3);
+    el.style.pointerEvents=Math.abs(a)<100?"auto":"none";
+  }
+  if(idx!==active){
+    active=idx;
+    panels.forEach(function(p,i){p.classList.toggle("act",i===idx)});
+    [].forEach.call(dots.children,function(d,i){d.classList.toggle("on",i===idx)});
+    if(label.textContent&&!reduce){label.classList.add("swap");setTimeout(function(){label.textContent=PAGES[active].name;label.classList.remove("swap")},160)}else label.textContent=PAGES[idx].name;
+  }
+}
+var snapT=null;
+function snap(){
+  if(ov.classList.contains("open")||reduce||pressed||film.on)return;
+  var f=curF();if(f<0||f>2*N)return;
+  var r=Math.round(f);if(Math.abs(f-r)<.015)return;
+  window.scrollTo({top:carTop+r*per,behavior:"smooth"});
+}
+addEventListener("scroll",function(){clearTimeout(snapT);snapT=setTimeout(snap,180)},{passive:true});
+["pointerdown","touchstart"].forEach(function(n){addEventListener(n,function(){pressed=true},{passive:true})});
+["pointerup","pointercancel","touchend","touchcancel"].forEach(function(n){addEventListener(n,function(){pressed=false;clearTimeout(snapT);snapT=setTimeout(snap,180)},{passive:true})});
+function nudge(b,c){b.classList.remove(c);void b.offsetWidth;b.classList.add(c)}
+$("#prev").addEventListener("click",function(){goStep(-1);nudge(this,"nudge-l")});
+$("#next").addEventListener("click",function(){goStep(1);nudge(this,"nudge-r")});
+function toY(y){window.scrollTo({top:y,behavior:reduce?"auto":"smooth"})}
+$("#cta").addEventListener("click",function(){toY(carTop)});
+$("#cta2").addEventListener("click",function(){toY(carTop)});
+document.querySelectorAll("[data-go]").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();toY(a.dataset.go==="intro"?introTop:carTop)})});
+$("#skiplink").addEventListener("click",function(e){e.preventDefault();toY(carTop)});
+$("#logo").addEventListener("click",function(e){e.preventDefault();toY(0)});
+
+/* ================= Overlay ================= */
+var ov=$("#overlay"),obody=$("#obody"),oext=$("#oext");
+function openPage(pg,e){
+  var ox=e&&e.clientX?e.clientX:innerWidth/2,oy=e&&e.clientY?e.clientY:innerHeight/2;ov.style.setProperty("--ox",ox+"px");ov.style.setProperty("--oy",oy+"px");
+  $("#otitle").textContent=pg.name;obody.innerHTML="";oext.style.display="none";
+  var chip='<div class="ico">'+icon(pg.icon,28)+'</div>';
+  if(pg.url){var sp=document.createElement("div");sp.className="spin";sp.setAttribute("aria-hidden","true");obody.appendChild(sp);var fr=document.createElement("iframe");fr.src=pg.url;fr.title=pg.name;fr.addEventListener("load",function(){fr.classList.add("ld");sp.remove()});obody.appendChild(fr);oext.href=pg.url;oext.style.display=""}
+  else if(pg.featured){obody.innerHTML='<div class="page">'+chip+'<h1>'+pg.name+'</h1><p>'+pg.blurb+'</p><div class="note">This page is ready for the '+pg.name+' website. In the HTML file, find <code>PAGES</code> near the bottom and set <code>url</code> for “'+pg.name+'” to where the site is hosted. It will then load right here.</div></div>'}
+  else{obody.innerHTML='<div class="page">'+chip+'<h1>'+pg.name+'</h1><p>'+pg.blurb+'</p><ul>'+pg.pts.map(function(x){return '<li>'+x+'</li>'}).join("")+'</ul><p>'+pg.body+'</p></div>'}
+  ov.classList.add("open");ov.setAttribute("aria-hidden","false");
+}
+function closePage(){ov.classList.remove("open");ov.setAttribute("aria-hidden","true");setTimeout(function(){if(!ov.classList.contains("open"))obody.innerHTML=""},320)}
+$("#oclose").addEventListener("click",closePage);
+addEventListener("keydown",function(e){
+  if(ov.classList.contains("open")){if(e.key==="Escape")closePage();return}
+  if(film.on)return;
+  var sy=scrollY;if(sy<carTop-vh*.5||sy>carTop+carH)return;
+  if(e.key==="ArrowRight"){e.preventDefault();goStep(1)}
+  else if(e.key==="ArrowLeft"){e.preventDefault();goStep(-1)}
+  else if(e.key==="Enter"&&document.activeElement===document.body){openPage(PAGES[active])}
+});
+var themeBtn=$("#theme");
+var SUN='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    MOON='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>';
+function themeLabel(){themeBtn.innerHTML=(isDark()?SUN+"Light":MOON+"Dark")}
+function flipTheme(){html.setAttribute("data-theme",isDark()?"light":"dark");themeLabel();themeGL()}
+themeBtn.addEventListener("click",function(e){
+  if(reduce||!document.startViewTransition){flipTheme();return}
+  var r=themeBtn.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,rad=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  document.startViewTransition(flipTheme).ready.then(function(){
+    html.animate({clipPath:["circle(0px at "+x+"px "+y+"px)","circle("+rad+"px at "+x+"px "+y+"px)"]},{duration:650,easing:"cubic-bezier(.16,1,.3,1)",pseudoElement:"::view-transition-new(root)"});
+  });
+});
+themeLabel();
+
+/* ================= Micro-interactions ================= */
+/* press ripple from the exact point of contact */
+document.addEventListener("pointerdown",function(e){
+  if(reduce)return;var b=e.target.closest(".btn,.ctrl .ar,.skipbtn,.obar button,.obar a");if(!b)return;
+  var r=b.getBoundingClientRect(),sz=Math.hypot(r.width,r.height)*2,sp=document.createElement("span");
+  sp.className="rip";sp.style.setProperty("--rx",(e.clientX-r.left)+"px");sp.style.setProperty("--ry",(e.clientY-r.top)+"px");sp.style.setProperty("--rs",sz+"px");
+  b.appendChild(sp);setTimeout(function(){sp.remove()},650);
+});
+/* primary buttons lean a few pixels toward a mouse pointer */
+if(!reduce&&matchMedia("(hover:hover) and (pointer:fine)").matches){
+  document.querySelectorAll(".btn").forEach(function(b){
+    b.addEventListener("pointermove",function(e){var r=b.getBoundingClientRect();b.style.setProperty("--tx",((e.clientX-r.left-r.width/2)*.12).toFixed(1)+"px");b.style.setProperty("--ty",((e.clientY-r.top-r.height/2)*.2).toFixed(1)+"px")});
+    b.addEventListener("pointerleave",function(){b.style.setProperty("--tx","0px");b.style.setProperty("--ty","0px")});
+  });
+}
+function sizeBridge(){document.querySelectorAll(".bridge .gap").forEach(function(g){g.style.setProperty("--gw",g.offsetWidth+"px")})}
+
+/* ================= Main loop ================= */
+function frameBeats(p){
+  beats.forEach(function(b,i){
+    var c=C(i),q=i===0?Math.max(p,c):(i===NB-1?Math.min(p,c):p),o=1-smooth(.5*HW,HW,Math.abs(q-c));
+    if(o<.004){if(b.style.visibility!=="hidden"){b.style.visibility="hidden";b.style.pointerEvents="none"}return}
+    b.style.visibility="visible";b.style.pointerEvents=(o>.6&&!film.on)?"auto":"none";
+    b.style.transform="translate3d(0,"+((c-p)*140).toFixed(1)+"px,0)";
+    for(var k=0;k<b.children.length;k++){
+      var ch=b.children[k],kk=Math.min(k,4),ok=smooth(.1*kk,.1*kk+.6,o);
+      ch.style.opacity=ok.toFixed(3);ch.style.transform="translate3d(0,"+((1-ok)*(c>p?12:-12)).toFixed(1)+"px,0)";
+    }
+  });
+  cue.style.opacity=(1-smooth(0,.03,p)).toFixed(3);
+}
+var bar=$("#bar"),last=0;
+function loop(now){
+  var t=now/1000,dt=Math.min(.05,t-last||.016);last=t;var sy=scrollY;
+  if(!film.on){
+    if(sy>carTop+2*N*per){shift(-N);sy=scrollY}
+    ss+=(sy-ss)*(reduce?1:1-Math.exp(-dt*9));if(Math.abs(sy-ss)<.1)ss=sy;
+  }else{sy=0;ss=0}
+  var p=clamp((ss-introTop)/Math.max(1,introH-vh),0,1);
+  frameBeats(p);
+  /* draw the scene while the film plays (it was never rendered before) and skip WebGL work once the intro has scrolled away */
+  if(renderer){if(film.on){filmFrame(dt,t);if(film.on)renderer.render(scene,camera)}else if(sy<introTop+introH+vh*.2)frameGL(p,t)}
+  frameCar();
+  bar.style.width=(clamp(sy/Math.max(1,carTop),0,1)*100)+"%";
+  requestAnimationFrame(loop);
+}
+function onResize(){layout();sizeCar();resizeGL();sizeBridge()}
+initGL();layout();sizeCar();resizeGL();sizeBridge();
+addEventListener("resize",onResize);addEventListener("load",layout);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layout);
+/* start: film overlay while the anatomy decodes */
+if(!renderer||reduce)$("#replay").style.display="none";
+if(!renderer||reduce){html.classList.remove("film");if(renderer){loadAnatomy(function(){film.loaded=true;finishFilm()})}}
+else{
+  html.classList.add("film");film.on=false;
+  var started=false;
+  setTimeout(function(){loadAnatomy(function(){
+    film.loaded=true;
+    if(film.skipReq||!anatomyOK)finishFilm();else{started=true;startFilm()}
+  })},60);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
