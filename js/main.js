@@ -44,7 +44,8 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches && DEBUG_T
 const mobileQ = matchMedia("(max-width:760px), (max-aspect-ratio:4/5)");
 const lite = mobileQ.matches || (navigator.hardwareConcurrency || 8) <= 4;
 const html = document.documentElement;
-function isDark() { const a = html.getAttribute("data-theme"); return a ? a === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
+try { if (localStorage.getItem("syn-theme") === "light") document.documentElement.setAttribute("data-theme", "light"); } catch (e) { }
+function isDark() { const a = html.getAttribute("data-theme"); return a !== "light"; }
 const N = PAGES.length, NB = 6, HW = .5 / NB;
 const intro = $("#intro"), car = $("#carousel"), beats = [...document.querySelectorAll(".beat")], cue = $("#cue");
 let vh = innerHeight, per = vh * .7, introTop = 0, introH = 0, carTop = 0, carH = 0;
@@ -57,7 +58,7 @@ function layout() {
   vh = innerHeight; per = vh * .62;
   document.querySelectorAll(".sticky").forEach(s => { s.style.height = vh + "px"; });
   intro.style.height = (vh * (1 + NB * 1.1)) + "px";
-  car.style.height = (vh + (N - 1) * per + vh * .25) + "px";
+  car.style.height = (vh + (N + 1.5) * per) + "px"; /* one full turn plus room to keep going: the ring wraps at the end */
   const sy = scrollY;
   introTop = intro.getBoundingClientRect().top + sy; introH = intro.offsetHeight;
   carTop = car.getBoundingClientRect().top + sy; carH = car.offsetHeight;
@@ -148,11 +149,11 @@ function frameGL(p, t) {
 }
 
 /* ================= Film =================
-   0–1.85 a person reaches for a pencil · 1.85–2.55 snap zoom into the fingertip · 2.55–5.6 inside the nerve
+   0–1.85 a hand picks up a pencil and sets it on the page · 1.85–2.55 snap zoom into the fingertip · 2.55–5.6 inside the nerve
    5.6–8.4 slow motion at the synapse · 8.4–9.5 the cortex lights up · 9.5–13.2 the burst becomes the homepage */
 const T = { touch: PT.touch, dive: 2.55, slow: 5.35, arrive: 5.75, post: 8.4, burst: 9.5, wide: 12.2, end: 13.2 };
 const film = { on: false, t: 0, skipReq: false, loaded: false, done: false };
-const CAPS = [[0, "Touch", "Receptors in the fingertip fire the moment skin meets the pencil"], [T.dive, "Signal", "The impulse leaps between gaps in the myelin at about 70 meters per second"], [5.6, "Synapse", "At the synapse it slows: chemical messengers cross a gap about 20 nanometers wide"], [T.post, "Cortex", "The message reaches the somatosensory cortex, where touch becomes perception"], [T.burst + .5, "Synaptera", "The bridge between ideas and implementation for biology learning"]];
+const CAPS = [[0, "Touch", "Receptors in the fingertip fire as it grips the pencil"], [T.dive, "Signal", "The impulse leaps between gaps in the myelin at about 70 meters per second"], [5.6, "Synapse", "At the synapse it slows: chemical messengers cross a gap about 20 nanometers wide"], [T.post, "Cortex", "The message reaches the somatosensory cortex, where touch becomes perception"], [T.burst + .5, "Synaptera", "The bridge between ideas and implementation for biology learning"]];
 let capIdx = -1;
 const capEl = $("#cap"), progEl = $("#prog");
 function words(el, txt) { el.setAttribute("aria-label", txt); el.innerHTML = txt.split(" ").map((w, k) => '<span class="w" aria-hidden="true" style="--i:' + k + '">' + w + "</span>").join(" "); }
@@ -183,15 +184,19 @@ function nerveCam(t, out) {
 function filmShot(t) {
   const o = { p: V(), l: V(), fov: 34, scene: "person", blur: 0, chroma: 0, flash: 0, s: 0, ts: -1, wave: 0, tb: -1 };
   if (t < T.dive) {
+    /* a slow push-in on the hand over the page, then a snap zoom into the index fingertip */
     const k = ease(t / T.touch);
-    o.p.set(lerp(-1.5, -1.28, k), lerp(1.72, 1.6, k), lerp(2.0, 1.7, k)); o.l.set(lerp(-.06, -.16, k), lerp(1.22, 1.08, k), lerp(.2, .28, k));
+    const C = V(lerp(-.255, -.24, k), lerp(1.02, 1.035, k), lerp(.325, .29, k));
+    o.p.copy(C).add(V(lerp(.16, .03, k), lerp(.22, .21, k), lerp(.42, .34, k))); o.l.copy(C); o.fov = lerp(28, 25, k);
     if (t > T.touch - .05) {
-      const z = (t - (T.touch - .05)) / (T.dive - T.touch + .05), e = Math.pow(clamp(z, 0, 1), 2.2), tip = P.fingertip;
-      const near = tip.clone().add(V(.05, .045, .17)), into = tip.clone().add(V(.004, .004, .012));
-      o.p.lerp(z < .7 ? near : into, z < .7 ? eio(z / .7) : 1); if (z >= .7) o.p.copy(near).lerp(into, Math.pow((z - .7) / .3, 2));
-      o.l.lerp(tip, eio(z * 1.4)); o.fov = 34 - 12 * eio(z);
+      const z = (t - (T.touch - .05)) / (T.dive - T.touch + .05), tip = P.fingertip;
+      const dir = o.p.clone().sub(tip).normalize();
+      const near = tip.clone().addScaledVector(dir, .085), into = tip.clone().addScaledVector(dir, .006);
+      const from = o.p.clone();
+      if (z < .7) o.p.copy(from).lerp(near, eio(z / .7)); else o.p.copy(near).lerp(into, Math.pow((z - .7) / .3, 2));
+      o.l.lerp(tip, eio(Math.min(1, z * 1.4))); o.fov = 24 - 8 * eio(z);
       o.blur = smooth(.35, 1, z) * 1.1; o.chroma = smooth(.5, 1, z); o.flash = smooth(.72, 1, z);
-      const sh = (1 - smooth(0, .25, t - T.touch)) * smooth(-.02, 0, t - T.touch) * .004; o.p.x += Math.sin(t * 90) * sh; o.p.y += Math.cos(t * 77) * sh;
+      const sh = (1 - smooth(0, .25, t - T.touch)) * smooth(-.02, 0, t - T.touch) * .002; o.p.x += Math.sin(t * 90) * sh; o.p.y += Math.cos(t * 77) * sh;
     }
     return o;
   }
@@ -292,12 +297,33 @@ function sizeCar() {
   R = (W / 2) / Math.tan(Math.PI / N) + 70;
   html.style.setProperty("--w", W + "px"); html.style.setProperty("--h", H + "px");
 }
-function curF() { return (scrollY - carTop) / per; }
-function toF(f) { scrollToY(carTop + clamp(f, 0, N - 1) * per); }
-function goStep(d) { const r = Math.round(curF()) + d; toF(r < 0 ? N - 1 : r > N - 1 ? 0 : r); }
-function goPanel(i) { toF(i); }
+function curF() { return ((lenis ? lenis.animatedScroll : scrollY) - carTop) / per; }
+function toF(f) { scrollToY(carTop + clamp(f, 0, N) * per); }
+/* The ring is endless: one full turn past the last page is the first page again, so the scroll position
+   is moved back by exactly one turn, mid-motion, and the cylinder keeps turning without a seam. */
+function shiftScroll(d) {
+  if (lenis) {
+    lenis.animatedScroll += d; lenis.targetScroll += d;
+    const a = lenis.animate; if (a.isRunning) { a.from += d; a.to += d; a.value += d; }
+    lenis.preventNextNativeScrollEvent(); lenis.setScroll(lenis.animatedScroll);
+  } else window.scrollTo(0, scrollY + d);
+}
+function wrapCar() {
+  if (film.on || ov.classList.contains("open")) return;
+  if (curF() >= N - .001) shiftScroll(-N * per);
+}
+function goStep(d) {
+  let r = Math.round(curF());
+  if (r + d < 0) { shiftScroll(N * per); r += N; }
+  toF(r + d);
+}
+function goPanel(i) {
+  const r = Math.round(curF()), cur = ((r % N) + N) % N;
+  let d = i - cur; if (d > N / 2) d -= N; if (d < -N / 2) d += N;
+  goStep(d);
+}
 function frameCar(sy) {
-  const f = clamp((sy - carTop) / per, 0, N - 1), rot = -f * STEP, idx = clamp(Math.round(f), 0, N - 1);
+  const f = clamp((sy - carTop) / per, 0, N + 1.5), rot = -f * STEP, idx = ((Math.round(f) % N) + N) % N;
   ring.style.transform = "translateZ(" + (-R) + "px) rotateX(-8deg) rotateY(" + rot + "deg)";
   for (let i = 0; i < N; i++) {
     const a = (((i * STEP + rot) % 360) + 540) % 360 - 180, c = Math.cos(a * Math.PI / 180), k = (c + 1) / 2, el = panels[i];
@@ -317,8 +343,8 @@ let snapT = null;
 function snap() {
   if (ov.classList.contains("open") || reduce || pressed || film.on) return;
   if (lenis && lenis.isScrolling) { snapT = setTimeout(snap, 120); return; }
-  const f = curF(); if (f < -.3 || f > N - .7) return;
-  const r = clamp(Math.round(f), 0, N - 1); if (Math.abs(f - r) < .01) return;
+  const f = curF(); if (f < -.3) return;
+  const r = clamp(Math.round(f), 0, N); if (Math.abs(f - r) < .01) return;
   scrollToY(carTop + r * per, { duration: .7 });
 }
 function onScrollIdle() { clearTimeout(snapT); snapT = setTimeout(snap, 160); }
@@ -358,7 +384,7 @@ const themeBtn = $("#theme");
 const SUN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   MOON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>';
 function themeLabel() { themeBtn.innerHTML = (isDark() ? SUN + "Light" : MOON + "Dark"); }
-function flipTheme() { html.setAttribute("data-theme", isDark() ? "light" : "dark"); themeLabel(); themeGL(); }
+function flipTheme() { const n = isDark() ? "light" : "dark"; html.setAttribute("data-theme", n); try { localStorage.setItem("syn-theme", n); } catch (e) { } themeLabel(); themeGL(); }
 themeBtn.addEventListener("click", () => {
   if (reduce || !document.startViewTransition) { flipTheme(); return; }
   const r = themeBtn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
@@ -370,6 +396,31 @@ themeLabel();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { themeLabel(); themeGL(); });
 
 /* ================= Main loop ================= */
+/* ================= section colour =================
+   Each intro section takes its accent and a faint background tint from the model it shows:
+   brain, synapse, cell, DNA, protein, then the house blue for the overview and the carousel. */
+const PAL = [
+  { d: "#e39a8c", l: "#a4483a", t: "#b0645a" },
+  { d: "#efb366", l: "#93560f", t: "#c98f45" },
+  { d: "#5cc6c4", l: "#13706f", t: "#2f9ea3" },
+  { d: "#7cc79a", l: "#24764a", t: "#4caf7a" },
+  { d: "#86acf0", l: "#2a5fae", t: "#3d73c9" },
+  { d: "#8db3ee", l: "#1d4f91", t: null }
+];
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const BASE = { d: rgb("#161513"), l: rgb("#f7f4ee") };
+let lastTint = "";
+const hexOf = c => "#" + c.map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+function frameTint(p) {
+  const dark = isDark(), k = dark ? "d" : "l", q = clamp(p * NB - .5, 0, PAL.length - 1), i = Math.min(PAL.length - 2, Math.floor(q)), f = eio(smooth(.3, .7, q - i));
+  const base = BASE[k], amt = dark ? .07 : .06, tint = c => c.t ? mix(base, rgb(c.t), amt) : base;
+  const acc = mix(rgb(PAL[i][k]), rgb(PAL[i + 1][k]), f), bg = mix(tint(PAL[i]), tint(PAL[i + 1]), f);
+  const key = hexOf(acc) + hexOf(bg);
+  if (key === lastTint) return; lastTint = key;
+  const st = html.style; st.setProperty("--accent", hexOf(acc)); st.setProperty("--bg", hexOf(bg));
+  st.setProperty("--nav", "rgba(" + bg.map(Math.round).join(",") + ",.86)");
+}
 function frameBeats(p) {
   beats.forEach((b, i) => {
     const c = C(i), q = i === 0 ? Math.max(p, c) : (i === NB - 1 ? Math.min(p, c) : p), o = 1 - smooth(.5 * HW, HW, Math.abs(q - c));
@@ -393,9 +444,9 @@ function loop(now) {
   if (lenis && !film.on) lenis.raf(now);
   const sy = film.on ? 0 : scrollY;
   const p = clamp((sy - introTop) / Math.max(1, introH - vh), 0, 1);
-  frameBeats(p);
+  frameBeats(p); frameTint(film.on ? 1 : p);
   if (renderer) { if (film.on) filmFrame(dt, t); else if (sy < introTop + introH + vh * .2) frameGL(p, t); }
-  frameCar(sy);
+  wrapCar(); frameCar(film.on ? 0 : scrollY);
   bar.style.transform = "scaleX(" + clamp(sy / Math.max(1, carTop), 0, 1).toFixed(4) + ")";
   requestAnimationFrame(loop);
 }
