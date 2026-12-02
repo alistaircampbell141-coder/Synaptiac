@@ -149,85 +149,90 @@ function frameGL(p, t) {
 }
 
 /* ================= Film =================
-   0–1.85 a hand picks up a pencil and sets it on the page · 1.85–2.55 snap zoom into the fingertip · 2.55–5.6 inside the nerve
-   5.6–8.4 slow motion at the synapse · 8.4–9.5 the cortex lights up · 9.5–13.2 the burst becomes the homepage */
-const T = { touch: PT.touch, dive: 2.55, slow: 5.35, arrive: 5.75, post: 8.4, burst: 9.5, wide: 12.2, end: 13.2 };
+   One continuous camera move, about 8.6 seconds:
+   0–1.0 a hand comes in and a fingertip touches the pencil · 1.0–1.45 the camera keeps going, into the fingertip
+   1.45–2.9 along the nerve with the impulse · 2.9–4.95 past the synapse as it fires · 4.95–8.6 into the cortex,
+   the burst, and out to the homepage. Every camera path is a time-keyed spline, so it never comes to rest mid-shot. */
+const T = { touch: PT.touch, dive: 1.45, slow: 2.9, arrive: 3.55, post: 4.95, burst: 5.75, wide: 7.6, end: 8.6 };
 const film = { on: false, t: 0, skipReq: false, loaded: false, done: false };
-const CAPS = [[0, "Touch", "Receptors in the fingertip fire as it grips the pencil"], [T.dive, "Signal", "The impulse leaps between gaps in the myelin at about 70 meters per second"], [5.6, "Synapse", "At the synapse it slows: chemical messengers cross a gap about 20 nanometers wide"], [T.post, "Cortex", "The message reaches the somatosensory cortex, where touch becomes perception"], [T.burst + .5, "Synaptera", "The bridge between ideas and implementation for biology learning"]];
-let capIdx = -1;
-const capEl = $("#cap"), progEl = $("#prog");
-function words(el, txt) { el.setAttribute("aria-label", txt); el.innerHTML = txt.split(" ").map((w, k) => '<span class="w" aria-hidden="true" style="--i:' + k + '">' + w + "</span>").join(" "); }
-function setCap(i) {
-  if (i === capIdx) return; capIdx = i; capEl.style.opacity = 0;
-  setTimeout(() => { const c = CAPS[i]; if (!c) return; words($("#capT"), c[1]); words($("#capD"), c[2]); capEl.style.opacity = 1; }, 220);
+const progEl = $("#prog");
+/* Hermite spline through time-keyed values; tangents come from the neighbouring keys (zero only at a key marked "rest") */
+function keyed(keys, t, out) {
+  const n = keys.length;
+  if (t <= keys[0][0]) return out.copy(keys[0][1]);
+  if (t >= keys[n - 1][0]) return out.copy(keys[n - 1][1]);
+  let i = 0; while (i < n - 2 && t > keys[i + 1][0]) i++;
+  const k0 = keys[i], k1 = keys[i + 1], h = k1[0] - k0[0], u = (t - k0[0]) / h;
+  const tan = j => { const k = keys[j]; if (k[2] === "rest") return V(); const a = keys[Math.max(0, j - 1)], b = keys[Math.min(n - 1, j + 1)]; return b[1].clone().sub(a[1]).divideScalar(b[0] - a[0]); };
+  const m0 = tan(i).multiplyScalar(h), m1 = tan(i + 1).multiplyScalar(h);
+  const u2 = u * u, u3 = u2 * u;
+  return out.copy(k0[1]).multiplyScalar(2 * u3 - 3 * u2 + 1).addScaledVector(m0, u3 - 2 * u2 + u).addScaledVector(k1[1], -2 * u3 + 3 * u2).addScaledVector(m1, u3 - u2);
 }
-/* nerve timing: speed profile integrated once so the impulse ramps up, cruises, then slows into the terminal */
+const kf = (t, x) => [t, V(x, 0, 0)];
+/* nerve timing: the impulse ramps up, races, then eases (never stops) into the terminal */
 let sTab = null;
 function buildSTab() {
   const a = T.dive, b = T.arrive, n = 600, F = [0];
-  const v = t => (.35 + .65 * smooth(a, a + .35, t)) * (1 - .9 * smooth(4.55, 5.45, t));
+  const v = t => (.4 + .6 * smooth(a, a + .3, t)) * (1 - .6 * smooth(2.75, 3.4, t));
   for (let i = 1; i <= n; i++) { const t = a + (b - a) * i / n; F.push(F[i - 1] + v(t)); }
   sTab = { a, b, n, F, tot: F[n] };
 }
 function sAt(t) { if (t <= sTab.a) return 0; if (t >= sTab.b) return 1; const x = (t - sTab.a) / (sTab.b - sTab.a) * sTab.n, i = Math.floor(x); return lerp(sTab.F[i], sTab.F[Math.min(sTab.n, i + 1)], x - i) / sTab.tot; }
 
-const _p = V(), _l = V(), camP = V(), camL = V();
-const SYN_K = [[6.0, V(-1.2, 1.05, 3.0), V(.2, 0, 0), 42], [6.9, V(.5, .42, 2.25), V(.93, 0, 0), 38], [7.9, V(.92, .2, 1.42), V(1.02, 0, 0), 35], [T.post, V(1.95, -.02, .55), V(2.7, -.1, 0), 55]];
+const _p = V(), _l = V(), _f = V();
 function nerveCam(t, out) {
   const s = sAt(t), Nn = NV.nodes.length + 3, sNode = s * Nn;
-  const uAPlin = Math.min(.999, NV.apU(sNode)), k = Math.round(uAPlin * NV.ft.n);
-  const lag = lerp(2.2, 3.4, smooth(4.6, 5.4, t)) / NV.L, uc = Math.max(0, uAPlin - lag), kc = Math.round(uc * NV.ft.n);
-  NV.curve.getPointAt(uc, out.p).addScaledVector(NV.ft.N[kc], lerp(1.05, 1.5, smooth(4.7, 5.4, t))).addScaledVector(NV.ft.B[kc], lerp(.32, .9, smooth(4.7, 5.4, t)));
+  const uAPlin = Math.min(.999, NV.apU(sNode)), lag = 2.4 / NV.L, uc = Math.max(0, uAPlin - lag), kc = Math.round(uc * NV.ft.n);
+  NV.curve.getPointAt(uc, out.p).addScaledVector(NV.ft.N[kc], 1.1).addScaledVector(NV.ft.B[kc], .4);
   NV.curve.getPointAt(Math.min(1, uc + 6 / NV.L), out.l).addScaledVector(NV.ft.N[kc], .35);
-  out.fov = 48; out.s = sNode;
+}
+/* camera keys are built once the scenes have loaded */
+let K = null;
+function buildKeys() {
+  const ft = P.touchTip, hand = P.touchHand, C0 = ft.clone().lerp(hand, .35);
+  const dir = V(.11, .19, .36).normalize();
+  K = {};
+  K.handP = [[0, ft.clone().add(V(.2, .26, .5))], [.55, ft.clone().add(V(.11, .19, .36))], [T.touch, ft.clone().addScaledVector(dir, .2)], [1.3, ft.clone().addScaledVector(dir, .035)], [T.dive, ft.clone().addScaledVector(dir, .004)]];
+  K.handL = [[0, C0.clone()], [.55, C0.clone().lerp(ft, .4)], [T.touch, ft.clone()], [T.dive, ft.clone()]];
+  K.handF = [kf(0, 30), kf(T.touch, 24), kf(T.dive, 14)];
+  /* from the chase into a sweep past the synapse; two samples of the chase camera seed the tangent */
+  const a = { p: V(), l: V() }, b = { p: V(), l: V() };
+  nerveCam(T.slow - .2, a); nerveCam(T.slow, b);
+  K.synP = [[T.slow - .2, a.p.clone()], [T.slow, b.p.clone()], [3.45, V(-1.15, 1.0, 2.9)], [3.95, V(.5, .45, 2.2)], [4.45, V(.95, .2, 1.4)], [T.post, V(1.95, -.02, .55)], [T.post + .3, V(2.5, -.08, .25)]];
+  K.synL = [[T.slow - .2, a.l.clone()], [T.slow, b.l.clone()], [3.45, V(.2, 0, 0)], [3.95, V(.93, 0, 0)], [4.45, V(1.02, 0, 0)], [T.post, V(2.7, -.1, 0)], [T.post + .3, V(3.2, -.12, 0)]];
+  K.synF = [kf(T.slow - .2, 48), kf(T.slow, 48), kf(3.45, 42), kf(3.95, 38), kf(4.45, 36), kf(T.post, 52), kf(T.post + .3, 58)];
+  /* cortex: in close, the burst, then one long pull-out that settles exactly on the homepage view */
+  const A = BR.A, An = BR.An, side = V(0, 1, 0).cross(An).normalize();
+  const c0 = A.clone().addScaledVector(An, 2.7).addScaledVector(side, 1.15), c1 = A.clone().addScaledVector(An, 2.0).addScaledVector(side, .75);
+  const W = V(2.5, 1.7, 7.4), Lm = A.clone().lerp(V(), .35);
+  K.brP = [[T.post, c0], [T.burst, c1], [T.burst + .8, c1.clone().lerp(W, .45)], [T.wide, W], [T.end, V(0, 0, 6.5), "rest"]];
+  K.brL = [[T.post, Lm.clone()], [T.burst, Lm.clone()], [T.burst + .8, A.clone().lerp(V(), .7)], [T.wide, V()], [T.end, V(), "rest"]];
+  K.brF = [kf(T.post, 40), kf(T.wide, 40), [T.end, V(45, 0, 0), "rest"]];
 }
 function filmShot(t) {
   const o = { p: V(), l: V(), fov: 34, scene: "person", blur: 0, chroma: 0, flash: 0, s: 0, ts: -1, wave: 0, tb: -1 };
   if (t < T.dive) {
-    /* a slow push-in on the hand over the page, then a snap zoom into the index fingertip */
-    const k = ease(t / T.touch);
-    const C = V(lerp(-.255, -.24, k), lerp(1.02, 1.035, k), lerp(.325, .29, k));
-    o.p.copy(C).add(V(lerp(.16, .03, k), lerp(.22, .21, k), lerp(.42, .34, k))); o.l.copy(C); o.fov = lerp(28, 25, k);
-    if (t > T.touch - .05) {
-      const z = (t - (T.touch - .05)) / (T.dive - T.touch + .05), tip = P.fingertip;
-      const dir = o.p.clone().sub(tip).normalize();
-      const near = tip.clone().addScaledVector(dir, .085), into = tip.clone().addScaledVector(dir, .006);
-      const from = o.p.clone();
-      if (z < .7) o.p.copy(from).lerp(near, eio(z / .7)); else o.p.copy(near).lerp(into, Math.pow((z - .7) / .3, 2));
-      o.l.lerp(tip, eio(Math.min(1, z * 1.4))); o.fov = 24 - 8 * eio(z);
-      o.blur = smooth(.35, 1, z) * 1.1; o.chroma = smooth(.5, 1, z); o.flash = smooth(.72, 1, z);
-      const sh = (1 - smooth(0, .25, t - T.touch)) * smooth(-.02, 0, t - T.touch) * .002; o.p.x += Math.sin(t * 90) * sh; o.p.y += Math.cos(t * 77) * sh;
-    }
+    keyed(K.handP, t, o.p); keyed(K.handL, t, o.l); o.fov = keyed(K.handF, t, _f).x;
+    const z = smooth(T.touch + .05, T.dive, t);
+    o.blur = z * 1.1; o.chroma = smooth(.3, 1, z); o.flash = smooth(.6, 1, z);
     return o;
   }
   if (t < T.post) {
     o.scene = "nerve";
-    const c = {}; c.p = V(); c.l = V(); nerveCam(Math.min(t, T.slow), c);
-    o.p.copy(c.p); o.l.copy(c.l); o.fov = c.fov;
+    if (t < T.slow) { const c = { p: o.p, l: o.l }; nerveCam(t, c); o.fov = 48; }
+    else { keyed(K.synP, t, o.p); keyed(K.synL, t, o.l); o.fov = keyed(K.synF, t, _f).x; }
     o.s = sAt(Math.min(t, T.arrive)) * (NV.nodes.length + 3);
-    if (t > T.slow) {
-      let prev = [T.slow, c.p, c.l, c.fov];
-      for (let i = 0; i < SYN_K.length; i++) {
-        const k = SYN_K[i]; if (t <= k[0]) { const e = eio((t - prev[0]) / (k[0] - prev[0])); o.p.copy(prev[1]).lerp(k[1], e); o.l.copy(prev[2]).lerp(k[2], e); o.fov = lerp(prev[3], k[3], e); break; }
-        prev = k;
-      }
-    }
     o.ts = t - T.arrive;
-    const sp = smooth(T.dive, T.dive + .3, t) * (1 - smooth(4.4, 5.3, t));
-    o.blur = (1 - smooth(T.dive, T.dive + .35, t)) * 1.1 + sp * .45; o.chroma = sp * .6 + (1 - smooth(T.dive, T.dive + .3, t)) * .8;
-    o.flash = (1 - smooth(T.dive, T.dive + .3, t)) + smooth(T.post - .28, T.post, t);
-    o.blur += smooth(T.post - .35, T.post, t) * 1.2;
+    const sp = smooth(T.dive, T.dive + .25, t) * (1 - smooth(T.slow - .3, T.slow + .2, t)), inn = 1 - smooth(T.dive, T.dive + .3, t);
+    o.blur = inn * 1.1 + sp * .45 + smooth(T.post - .3, T.post, t) * 1.2; o.chroma = sp * .6 + inn * .8;
+    o.flash = inn + smooth(T.post - .25, T.post, t);
     return o;
   }
   o.scene = "brain"; o.wave = smooth(T.post + .05, T.burst + .1, t); o.tb = t - T.burst;
-  const A = BR.A, An = BR.An, side = V(0, 1, 0).cross(An).normalize();
-  const c0 = A.clone().addScaledVector(An, 2.6).addScaledVector(side, 1.1), c1 = A.clone().addScaledVector(An, 2.1).addScaledVector(side, .8);
-  const W = V(2.5, 1.7, 7.4);
-  if (t < T.burst) { const e = ease((t - T.post) / (T.burst - T.post)); o.p.copy(c0).lerp(c1, e); o.l.copy(A).lerp(V(0, 0, 0), .35); o.fov = 40; }
-  else { const e = expo((t - T.burst) / (T.wide - T.burst) * .9); o.p.copy(c1).lerp(W, e); o.l.copy(A).lerp(V(0, 0, 0), .35 + .65 * eout((t - T.burst) / 1.6)); o.fov = 40;
-    const sh = (1 - smooth(0, .4, t - T.burst)) * .02; o.p.x += Math.sin(t * 70) * sh; o.p.y += Math.cos(t * 63) * sh; }
+  keyed(K.brP, t, o.p); keyed(K.brL, t, o.l); o.fov = keyed(K.brF, t, _f).x;
+  const sh = (1 - smooth(0, .35, t - T.burst)) * smooth(-.05, 0, t - T.burst) * .02; o.p.x += Math.sin(t * 70) * sh; o.p.y += Math.cos(t * 63) * sh;
   o.flash = (1 - smooth(T.post, T.post + .3, t)) * .9;
-  o.blur = (1 - smooth(T.post, T.post + .35, t)) * 1 + smooth(0, .15, t - T.burst) * (1 - smooth(.15, 1, t - T.burst)) * .8;
+  o.blur = (1 - smooth(T.post, T.post + .3, t)) + smooth(0, .12, t - T.burst) * (1 - smooth(.12, .8, t - T.burst)) * .8;
   o.chroma = o.blur * .7;
   return o;
 }
@@ -240,10 +245,9 @@ function setScene(sc) {
   renderer.toneMappingExposure = sc === "person" ? 1.0 : sc === "nerve" ? .85 : .9;
 }
 function startFilm() {
-  film.on = true; film.t = 0; film.done = false; capIdx = -1; lastScene = ""; html.classList.add("film"); window.scrollTo(0, 0);
+  film.on = true; film.t = 0; film.done = false; lastScene = ""; html.classList.add("film"); window.scrollTo(0, 0);
   if (lenis) { lenis.scrollTo(0, { immediate: true }); lenis.stop(); }
   const g = models[0].g; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1);
-  $("#capT").textContent = ""; $("#capD").textContent = ""; setCap(0);
 }
 function finishFilm() {
   film.on = false; film.done = true; drag.rx = drag.ry = drag.vx = drag.vy = 0; html.classList.remove("film");
@@ -256,18 +260,16 @@ function filmFrame(dt, tt) {
   film.t = DEBUG_T !== null ? DEBUG_T : Math.min(T.end, film.t + dt);
   const t = film.t, o = filmShot(t);
   setScene(o.scene);
-  setCap(t < T.dive ? 0 : t < 5.6 ? 1 : t < T.post ? 2 : t < T.burst + .5 ? 3 : 4);
   progEl.style.transform = "scaleX(" + (t / T.end).toFixed(4) + ")";
   fx.uniforms.uBlur.value = o.blur; fx.uniforms.uChroma.value = o.chroma; fx.uniforms.uFlash.value = clamp(o.flash, 0, 1); fx.uniforms.uTime.value = tt;
-  if (o.scene === "person") { P.update(Math.min(t, 2.9)); }
+  if (o.scene === "person") { P.update(t); }
   else if (o.scene === "nerve") { NV.update(o.s, o.ts, tt, 1); }
   else {
     const g = models[0].g;
     if (t > T.wide) {
       /* hand the frame over to the homepage: same camera and model pose the hero uses */
-      const e = eio((t - T.wide) / (T.end - T.wide)), hp = heroPose(tt);
+      const e = ease((t - T.wide) / (T.end - T.wide)), hp = heroPose(tt);
       g.position.set(hp.x * e, hp.y * e, 0); g.rotation.set(hp.rx * e, hp.ry * e, 0); g.scale.setScalar(lerp(1, hp.s, e));
-      o.p.lerp(V(0, 0, 6.5), e); o.l.lerp(V(0, 0, 0), e); o.fov = lerp(o.fov, 45, e);
       fx.uniforms.uVig.value = .35 * (1 - e);
     } else fx.uniforms.uVig.value = .35;
     BR.update(o.tb, tt, o.wave, 1);
@@ -456,7 +458,6 @@ addEventListener("resize", onResize); addEventListener("load", layout);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 
 /* start: the film overlay stays up while the scenes load */
-const capLoad = $("#capT");
 function attachBrain(b) {
   BR = b; models[0].g.add(b.group); b.setTheme(isDark()); b.setPx(renderer.getPixelRatio() * innerHeight / 900);
 }
@@ -466,10 +467,9 @@ else if (reduce || Q.has("nofilm")) {
   loadBrain("assets/brain.glb", { lite }).then(attachBrain).catch(() => { });
 } else {
   html.classList.add("film");
-  if (capLoad) capLoad.textContent = "Loading";
   Promise.all([loadPerson(renderer), loadBrain("assets/brain.glb", { lite })]).then(([p, b]) => {
     P = p; attachBrain(b);
-    NV = buildNerve({ lite }); buildSTab();
+    NV = buildNerve({ lite }); buildSTab(); buildKeys();
     /* compile every scene once so the first frames of each shot don't stall */
     try { renderer.compile(P.scene, camera); renderer.compile(NV.scene, camera); renderer.compile(scene, camera); } catch (e) { }
     film.loaded = true;

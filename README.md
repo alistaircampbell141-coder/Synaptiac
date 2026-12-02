@@ -5,7 +5,7 @@ My startup website which includes my educational resources, information/contacts
 
 - `index.html`: page structure and styles.
 - `js/main.js`: page logic, the intro film timeline, the 3D homepage and the "Our work" carousel. Edit the `PAGES` list near the top to change the cards or set each site's `url`.
-- `js/person.js`: the opening shot, a close-up of a hand picking up a pencil into a writing grip over lined paper. The grips are solved in code against the pencil, so nothing is keyframed by hand.
+- `js/person.js`: the opening shot, a close-up of a hand whose fingertip touches a pencil lying on lined paper. The finger contact is solved in code against the pencil.
 - `js/nerve.js`: the nerve fibre and the synapse.
 - `js/brain.js`: the brain and the web of ideas it bursts into.
 - `js/hero.js`: the cell, DNA and protein models shown while scrolling.

@@ -1,6 +1,6 @@
-/* Scene 1: a close-up of a hand picking up a pencil in a writing grip over a blank sheet of lined paper.
+/* Scene 1: a close-up of a hand over a blank sheet of lined paper; the index fingertip touches a pencil.
    Character: Microsoft Rocketbox "Male_Adult_01" (MIT licence, https://github.com/microsoft/Microsoft-Rocketbox).
-   The arm is solved with two-bone IK every frame and the tripod grip is solved once with constrained CCD against the pencil, so the timeline can be scrubbed. */
+   The arm is solved with two-bone IK every frame and the finger contact is solved once with constrained CCD against the pencil, so the timeline can be scrubbed. */
 import * as THREE from "three";
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 
@@ -11,8 +11,8 @@ const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const eio = x => { x = clamp(x, 0, 1); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 const eout = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
 
-/* timeline (seconds): the hand comes in, closes on the pencil, lifts it into a writing grip and sets the tip on the paper */
-export const PT = { reach: .05, grasp: .95, lift: 1.05, write: 1.72, touch: 1.85 };
+/* timeline (seconds): the hand comes in and the index fingertip touches the pencil */
+export const PT = { reach: 0, touch: 1.0 };
 
 function woodTexture() {
   const c = document.createElement("canvas"); c.width = 1024; c.height = 256; const x = c.getContext("2d");
@@ -84,7 +84,6 @@ function handOnly(m) {
   };
   m.customProgramCacheKey = () => "handOnly";
 }
-const GRIP_THUMB_STRETCH = 1.45;
 function buildPersonScene(fbx, tex) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b0c10);
@@ -118,9 +117,6 @@ function buildPersonScene(fbx, tex) {
     }
   });
   scene.add(fbx);
-  fbx.updateMatrixWorld(true);
-  /* the rig's thumb metacarpal is short for a precision grip; lengthen it slightly so the thumb can oppose the index */
-  if (B.Bip01_R_Finger01) B.Bip01_R_Finger01.position.multiplyScalar(GRIP_THUMB_STRETCH);
   fbx.updateMatrixWorld(true);
   Object.values(B).forEach(b => { b.userData.rq = b.quaternion.clone(); });
 
@@ -199,8 +195,8 @@ function buildPersonScene(fbx, tex) {
     fbx.updateMatrixWorld(true);
     const res = {};
     for (const c of spec.fingers) res[c.n] = ccd(fingerChain(c.n, c.mcp || 1.35, c.pip || 1.6, c.dip || 1.0, c.ab || .3), F(c.n + "2"), c.pad, on(c.s, dirOf(c.dir)), 40);
-    let sT = spec.thumb.s;
-    for (; sT < spec.thumb.s + .06; sT += .003) {
+    let sT = spec.thumb ? spec.thumb.s : 1;
+    for (; spec.thumb && sT < spec.thumb.s + .06; sT += .003) {
       TH.forEach(b => b.quaternion.copy(b.userData.rq)); fbx.updateMatrixWorld(true);
       res.thumb = ccd(thumbChain(), F("02"), thumbPad, on(sT, dirOf(spec.thumb.dir)), 60);
       if (res.thumb < .0012) break;
@@ -208,25 +204,14 @@ function buildPersonScene(fbx, tex) {
     res.thumbS = sT;
     return { Q: FINGER_BONES.map(b => b.quaternion.clone()), tip: tipW.clone().applyMatrix4(Hinv0), dir: d.clone().transformDirection(Hinv0), res };
   }
-  /* writing grip (dynamic tripod): index pad on top, thumb pad on the side, middle finger underneath,
-     ring and little finger folded under; the shaft lies back across the web between thumb and index */
-  const TRI = solveGrip({
-    tip: V(12.5, 7.4, 2.5), dir: V(-.58, -.74, .34),
-    curl: [[["3", "31", "32"], [.95, 1.15, .55]], [["4", "41", "42"], [1.05, 1.15, .5]]],
-    fingers: [{ n: "1", s: .031, pad: V(1.25, .62, 0), dir: { dorsal: 1 } }, { n: "2", s: .022, pad: V(1.0, .25, .55), dir: { "-radial": 1, "-dorsal": .6 } }],
-    thumb: { s: .03, dir: { radial: 1, dorsal: .25 } }
+  /* the touch: the index fingertip comes down on the pencil as it lies on the page; the other fingers stay relaxed */
+  const TOUCH = solveGrip({
+    tip: V(14.5, 3.0, 9.5), dir: V(0, 0, -1),
+    curl: [[["2", "21", "22"], [.75, 1.05, .5]], [["3", "31", "32"], [.9, 1.15, .55]], [["4", "41", "42"], [1.0, 1.2, .5]]],
+    fingers: [{ n: "1", s: .073, pad: V(1.25, .62, 0), dir: { dorsal: 1, "-fwd": .25 } }]
   });
-  /* picking up: a fingertip pinch across the middle of the pencil, palm over the page */
-  const PIN = solveGrip({
-    tip: V(9.5, 5, 9.5), dir: V(0, 0, -1),
-    curl: [[["3", "31", "32"], [.55, .8, .4]], [["4", "41", "42"], [.6, .85, .4]]],
-    fingers: [{ n: "1", s: .073, pad: V(1.25, .62, 0), dir: { fwd: 1, dorsal: .5 } }, { n: "2", s: .097, pad: V(1.25, .62, 0), dir: { fwd: 1, dorsal: .7 } }],
-    thumb: { s: .06, dir: { "-fwd": 1, dorsal: .3 } }
-  });
-  api.solveErr = { tri: TRI.res, pin: PIN.res };
-  const GRIPQ = TRI.Q, PINQ = PIN.Q;
-  const WORLD = { pinUp: V(.1, -1, .35), writeDir: V(-.52, .66, -.54), writeHandUp: V(0, .35, -1), writeUp: V(-.25, -1, .15) };
-
+  api.solveErr = TOUCH.res;
+  const TOUCHQ = TOUCH.Q;
 
   /* relaxed and open hand poses (relative curls on the bind pose) */
   function fingerPose(open) {
@@ -240,35 +225,20 @@ function buildPersonScene(fbx, tex) {
   reset();
 
   /* ---------- world placement ----------
-     A hand pose is fixed by where the pencil is (tip + axis) and a roll about that axis. */
+     The hand pose at the touch is fixed by where the pencil lies, plus a roll about its axis. */
   function handFor(G, tipW, dirW, upHand, upWorld) {
     const q = new THREE.Quaternion().setFromUnitVectors(G.dir, dirW);
-    /* roll about the pencil axis so the chosen hand direction points as close as possible to upWorld */
     const a = upHand.clone().applyQuaternion(q), w = upWorld.clone().normalize();
     a.addScaledVector(dirW, -a.dot(dirW)).normalize(); w.addScaledVector(dirW, -w.dot(dirW)).normalize();
     const ang = Math.atan2(dirW.dot(_v.crossVectors(a, w)), a.dot(w));
     q.premultiply(new THREE.Quaternion().setFromAxisAngle(dirW, ang));
-    return { pos: tipW.clone().sub(G.tip.clone().multiplyScalar(1).applyQuaternion(q)), q };
+    return { pos: tipW.clone().sub(G.tip.clone().applyQuaternion(q)), q };
   }
-  /* the pencil lies on the page; once picked up, its tip comes down on a ruled line, about to write */
   const restTip = V(-.245, deskY + pencilR * .87, .335), restDir = V(-.86, 0, -.51).normalize();
   const restM = new THREE.Matrix4();
   { const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), restDir).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI / 6));
     restM.compose(restTip, q, V(1, 1, 1)); }
-  const HP = handFor(PIN, restTip, restDir, V(0, 1, 0), WORLD.pinUp);
-  const writeTip = V(-.215, deskY + .0002, .3), writeDir = WORLD.writeDir.clone().normalize();
-  const HW = handFor(TRI, writeTip, writeDir, WORLD.writeHandUp, WORLD.writeUp);
-  /* the pencil in hand space while pinched, and after the fingers walk it into the writing grip */
-  const Lpin = new THREE.Matrix4().compose(HP.pos, HP.q, V(1, 1, 1)).invert().multiply(restM);
-  const qPin = new THREE.Quaternion().setFromRotationMatrix(Lpin);
-  const qTri = new THREE.Quaternion().setFromUnitVectors(PIN.dir, TRI.dir).multiply(qPin);
-  /* keep the shaft running through the point the fingers hold while it slides and pivots into place */
-  const sPin = .07, sTri = .033, cPin = PIN.tip.clone().addScaledVector(PIN.dir, sPin), cTri = TRI.tip.clone().addScaledVector(TRI.dir, sTri);
-  function pencilLocalAt(k) {
-    const q = qPin.clone().slerp(qTri, k), d = V(0, 1, 0).applyQuaternion(q);
-    const tip = cPin.clone().lerp(cTri, k).addScaledVector(d, -lerp(sPin, sTri, k));
-    return new THREE.Matrix4().compose(tip, q, V(1, 1, 1));
-  }
+  const HT = handFor(TOUCH, restTip, restDir, V(0, 1, 0), V(0, -1, -.6));
 
   /* body: sits square to the desk, shoulder slightly forward */
   function body(t) {
@@ -287,24 +257,20 @@ function buildPersonScene(fbx, tex) {
     aim(upper, E.clone().sub(Sx)); aim(fore, W.clone().sub(E));
   }
 
-  /* hand path */
-  const IN = { pos: HP.pos.clone().add(V(-.11, .08, -.05)), q: HP.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -.35)) };
-  const HOV = { pos: HP.pos.clone().add(V(-.012, .045, -.02)), q: HP.q.clone() };
+  /* hand path: one continuous move in, slowing only as the fingertip meets the pencil */
+  const IN = { pos: HT.pos.clone().add(V(-.12, .09, -.06)), q: HT.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), -.3)) };
   function blend(a, b, k) { return { pos: a.pos.clone().lerp(b.pos, k), q: a.q.clone().slerp(b.q, k) }; }
   function handAt(t) {
-    if (t < PT.reach) return IN;
-    if (t < PT.grasp - .3) return blend(IN, HOV, eio((t - PT.reach) / (PT.grasp - .3 - PT.reach)));
-    if (t < PT.grasp) return blend(HOV, HP, eout((t - PT.grasp + .3) / .3));
-    if (t < PT.lift) return HP;
-    const k = eio((t - PT.lift) / (PT.write - PT.lift)), h = blend(HP, HW, k);
-    h.pos.y += Math.sin(Math.PI * k) * .05;
+    const k = eout(clamp((t - PT.reach) / (PT.touch - PT.reach), 0, 1));
+    const h = blend(IN, HT, k);
+    h.pos.y += Math.sin(Math.PI * k) * .025;
+    /* a slight press once contact is made */
+    h.pos.y -= .0015 * ease((t - PT.touch) / .25);
     return h;
   }
-  /* fingers: open on the way in, pinch the pencil, then walk it into the writing grip while lifting */
-  const regrip = t => eio((t - PT.lift) / (PT.write - PT.lift - .08));
   function fingersAt(t) {
-    const o = ease((t - PT.reach) / .45), g = ease((t - PT.grasp + .26) / .26), r = regrip(t);
-    FINGER_BONES.forEach((b, i) => { b.quaternion.copy(RELAXQ[i]).slerp(OPENQ[i], o * (1 - g)).slerp(PINQ[i], g).slerp(GRIPQ[i], r); });
+    const o = Math.sin(Math.PI * clamp((t - PT.reach) / (PT.touch - PT.reach), 0, 1)) * .6, g = ease((t - PT.touch + .45) / .45);
+    FINGER_BONES.forEach((b, i) => { b.quaternion.copy(RELAXQ[i]).slerp(OPENQ[i], o * (1 - g)).slerp(TOUCHQ[i], g); });
   }
 
   function pose(t) {
@@ -318,15 +284,15 @@ function buildPersonScene(fbx, tex) {
   }
   const padL = V(1.25, .62, 0);
   api.update = t => {
-    const h = pose(t); api.regrip = regrip(t);
-    if (t < PT.grasp) pencil.matrix.copy(restM);
-    else pencil.matrix.copy(new THREE.Matrix4().compose(wp(hnd), wq(hnd), V(1, 1, 1)).multiply(pencilLocalAt(regrip(t))));
+    const h = pose(t);
+    pencil.matrix.copy(restM);
     pencil.matrixWorldNeedsUpdate = true;
     api.fingertip.copy(padL).applyMatrix4(F("12").matrixWorld);
     api.handPos.copy(wp(hnd));
     api.penTip.setFromMatrixPosition(pencil.matrix);
     api.wristErr = wp(hnd).distanceTo(h.pos);
   };
+  api.update(PT.touch); api.touchTip = api.fingertip.clone(); api.touchHand = api.handPos.clone();
   api.update(0);
   return api;
 }

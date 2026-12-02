@@ -47,9 +47,6 @@ html.film #filmBg{opacity:1}
 #filmUI::before{top:0;transform-origin:top}#filmUI::after{bottom:0;transform-origin:bottom}
 html.film #filmUI::before,html.film #filmUI::after{transform:scaleY(1)}
 #filmUI .vig{position:absolute;inset:0;background:linear-gradient(to top,rgba(4,5,8,.72) 0,rgba(4,5,8,0) 38%),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45) 100%)}
-#cap h4 .w{display:inline-block;opacity:0;filter:blur(8px);transform:translateY(.35em);animation:capw 700ms var(--ease) forwards;animation-delay:calc(var(--i) * 70ms)}
-#cap p .w{display:inline-block;opacity:0;transform:translateY(6px);animation:capw 600ms var(--ease) forwards;animation-delay:calc(180ms + var(--i) * 18ms)}
-@keyframes capw{to{opacity:1;filter:blur(0);transform:none}}
 .beat,.cue,.ctitle,.cinfo,#stage{z-index:2}
 .beat{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:56px 0 0 max(24px,7vw);width:min(680px,94vw);will-change:transform;opacity:1;transition:opacity 500ms var(--ease)}
 html.film .beat,html.film .cue{opacity:0;pointer-events:none}
@@ -134,9 +131,6 @@ html.film #filmUI{opacity:1;visibility:visible;transition-delay:0s}
 #filmUI .skipbtn{z-index:2;display:inline-flex;align-items:center;gap:8px;position:absolute;overflow:hidden;transition:background 150ms var(--ease),transform 150ms var(--ease)}
 #filmUI .skipbtn:active{transform:scale(.96)}
 #filmUI .skipbtn kbd{font-family:var(--mono);font-size:11px;opacity:.6;border:1px solid rgba(238,240,245,.25);border-radius:4px;padding:0 4px;line-height:16px}
-#cap{z-index:2;position:absolute;left:max(24px,6vw);right:max(24px,6vw);bottom:calc(env(safe-area-inset-bottom,0px) + 7vh + 24px);max-width:520px;transition:opacity 300ms var(--ease)}
-#cap h4{margin:0;font-family:var(--serif);font-weight:400;font-size:clamp(28px,4vw,40px);letter-spacing:-.02em;line-height:1.1}
-#cap p{margin:8px 0 0;font-size:15px;line-height:22px;color:#a3a9b8}
 #prog{position:absolute;left:0;bottom:0;z-index:3;height:2px;width:100%;background:#eef0f5;opacity:.55;transform:scaleX(0);transform-origin:left}
 #flash{position:fixed;inset:0;z-index:140;background:#f2efe9;opacity:0;pointer-events:none}
 #overlay{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);opacity:0;visibility:hidden;clip-path:circle(0% at var(--ox,50%) var(--oy,50%));transition:clip-path 280ms cubic-bezier(.4,0,1,1),opacity 200ms var(--ease) 80ms,visibility 0s 300ms;overscroll-behavior:contain}
@@ -190,7 +184,6 @@ html.film #filmUI{opacity:1;visibility:visible;transition-delay:0s}
 <div id="filmUI" aria-live="polite">
   <div class="vig"></div>
   <button class="skipbtn" id="skip" type="button">Skip intro <kbd>Esc</kbd></button>
-  <div id="cap"><h4 id="capT">Loading</h4><p id="capD"></p></div>
   <div id="prog"></div>
 </div>
 <div id="flash"></div>
