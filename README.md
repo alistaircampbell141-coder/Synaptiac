@@ -1,5 +1,5 @@
-# Synaptera
-My startup website which includes my educational resources, information/contacts and the bridge I'm building between biology ideas and implementation for learning students.
+# Synaptiac
+My website and future app which includes my educational resources, information/contacts and the bridge I'm building between biology ideas and implementation for learning students.
 
 ## How the site is put together
 
