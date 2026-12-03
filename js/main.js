@@ -16,12 +16,12 @@ import { buildHeroModels } from "./hero.js";
 const PAGES = [
   { name: "BioOlympian", icon: "award", featured: true, blurb: "An anatomy and physiology study site built for Science Olympiad, with a 3D atlas, step-by-step processes and focused study guides.", pts: ["Interactive 3D organ atlas", "Physiology processes explained step by step", "Study guides organized by topic"], url: "https://alistaircampbell141-coder.github.io/bioolympian/" },
   { name: "Anatomle", icon: "heart", featured: true, blurb: "A daily anatomy guessing game where players hunt for a hidden organ on a rotating 3D body, guided by distance feedback.", pts: ["Heat-map style feedback", "Daily and practice modes", "Real 3D organ models"], url: "https://alistaircampbell141-coder.github.io/anatomle/" },
-  { name: "About us", icon: "info", blurb: "Our mission, our story and the people building the bridge between biology ideas and the classroom.", pts: ["Mission and vision", "Our story", "The team"], body: "Tell visitors about Synaptera’s mission, story and team here." },
+  { name: "About us", icon: "info", blurb: "Our mission, our story and the people building the bridge between biology ideas and the classroom.", pts: ["Mission and vision", "Our story", "The team"], body: "Tell visitors about Synaptiac’s mission, story and team here." },
   { name: "Programs", icon: "book", blurb: "Courses, clubs and training tracks that help students of every level go deeper into biology.", pts: ["Courses and workshops", "Club and team training", "Competition preparation"], body: "List your programs and how students can join." },
   { name: "Resources", icon: "library", blurb: "A growing library of study guides, reading lists and links curated for biology learners.", pts: ["Study guides", "Reading lists", "Downloads"], body: "Add study guides, reading lists and helpful links here." },
   { name: "Community", icon: "users", blurb: "Student teams, mentors and partner schools learning from one another.", pts: ["Student stories", "Mentors", "Partner schools"], body: "Highlight your community, partner schools and success stories." },
   { name: "Events", icon: "calendar", blurb: "Competitions, workshops and meetups that bring the community together throughout the year.", pts: ["Upcoming dates", "Workshops", "Competitions"], body: "Post your upcoming events and dates here." },
-  { name: "Contact", icon: "mail", blurb: "Questions, partnerships or feedback: reach the Synaptera team.", pts: ["Email", "Social links", "Partnerships"], body: "Add an email address, social links or a contact form here." }
+  { name: "Contact", icon: "mail", blurb: "Questions, partnerships or feedback: reach the Synaptiac team.", pts: ["Email", "Social links", "Partnerships"], body: "Add an email address, social links or a contact form here." }
 ];
 /* =================================== */
 const ICONS = {
