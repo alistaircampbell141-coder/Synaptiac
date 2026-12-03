@@ -15,5 +15,5 @@ Add `?nofilm` to the address to skip the intro while editing, or `?t=6.5` to fre
 ## Credits
 
 - Hand: Microsoft Rocketbox avatar library, MIT licence (https://github.com/microsoft/Microsoft-Rocketbox).
-- Brain: BodyParts3D (c) The Database Center for Life Science, CC BY 4.0, via open-anatomy-3d (CC BY 4.0); trimmed and recentred by Synaptera.
+- Brain: BodyParts3D (c) The Database Center for Life Science, CC BY 4.0, via open-anatomy-3d (CC BY 4.0); trimmed and recentred by Synaptiac.
 - three.js (MIT) and Lenis (MIT).

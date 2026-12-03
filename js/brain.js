@@ -1,5 +1,5 @@
 /* Scene 4: the cortex receives the signal and bursts into a web of connected ideas.
-   Brain geometry: BodyParts3D (c) DBCLS, CC BY 4.0, via open-anatomy-3d (CC BY 4.0); trimmed and recentred by Synaptera. */
+   Brain geometry: BodyParts3D (c) DBCLS, CC BY 4.0, via open-anatomy-3d (CC BY 4.0); trimmed and recentred by Synaptiac. */
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { V, clamp, smooth, expo, eout, rnd, lerp, dotTex } from "./util.js";
